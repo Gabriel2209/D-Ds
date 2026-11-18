@@ -168,14 +168,14 @@ if(isset($_POST['btnRegistrarse'])){
     <title>Netflix</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../css/form.css">
+    <link rel="stylesheet" href="./css/form.css">
 </head>
 
 <body>
     <header>
         <div class="logo-continer">
-            <a href="../html/index.html">
-                <img src="../utilidades/img/logo_netflix.png" alt="netflix">
+            <a href="./index.html">
+                <img src="./utilidades/img/logo_netflix.png" alt="netflix">
             </a>
         </div>
     </header>
@@ -300,7 +300,7 @@ if(isset($_POST['btnRegistrarse'])){
         <p class="Fcopy">© 2026 Netflix Clone</p>
     </footer>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script><!-- libreria para poner alerta bonitas que alert()  -->
-    <script src="../js/script.js"></script>
+    <script src="./js/script.js"></script>
     <script>
         <?php if(isset($_GET['msg'])){ ?>
 
