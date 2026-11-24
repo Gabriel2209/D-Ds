@@ -3,25 +3,25 @@ include "conn.php"; // conexión a la BD
 $pdo = new Conn(); // instancia de la conexión
 
 // ----------- EDITAR -----------
-if(isset($_GET['editar'])){
+if (isset($_GET['editar'])) {
     $id = $_GET['editar']; // obtenemos el id por URL
-    try{
+    try {
         $sql = "SELECT * FROM t_clientes_datospersonales WHERE id_persona = :id";
         $stmt = $pdo->prepare($sql);
-        $stmt->bindParam(':id',$id); // enlazamos el parámetro
+        $stmt->bindParam(':id', $id); // enlazamos el parámetro
         $stmt->execute();
 
         $persona = $stmt->fetch(PDO::FETCH_ASSOC); // obtenemos los datos
-    }catch(PDOException $e){
-        echo "Algo salio mal al editar ". $e->getMessage();
+    } catch (PDOException $e) {
+        echo "Algo salio mal al editar " . $e->getMessage();
     }
 }
 
 // ----------- ELIMINAR -----------
-if(isset($_GET['eliminar'])){
+if (isset($_GET['eliminar'])) {
     $id = $_GET['eliminar']; // id a eliminar
 
-    try{
+    try {
         $sql = "DELETE FROM t_clientes_datospersonales WHERE id_persona = :id";
         $stmt = $pdo->prepare($sql);
         $stmt->bindParam(":id", $id);
@@ -30,13 +30,13 @@ if(isset($_GET['eliminar'])){
         // redirección con mensaje
         header("location: " . $_SERVER['PHP_SELF'] . "?msg=eliminado");
         exit();
-    }catch(PDOException $e){
+    } catch (PDOException $e) {
         echo "Error al eliminar: " . $e->getMessage();
     }
 }
 
 // ----------- INSERTAR / ACTUALIZAR -----------
-if(isset($_POST['btnRegistrarse'])){
+if (isset($_POST['btnRegistrarse'])) {
 
     // variables vacías
     $varNombre = "";
@@ -52,31 +52,53 @@ if(isset($_POST['btnRegistrarse'])){
     $varTerminos = "";
 
     // capturar datos del formulario
-    if(isset($_POST['id_persona'])){$varIdPersona = $_POST['id_persona'];}
-    if(isset($_POST['nombre'])){ $varNombre = $_POST['nombre'];}
-    if(isset($_POST['cedula'])){$varCedula = $_POST['cedula'];}
-    if(isset($_POST['email'])){$varEmail = $_POST['email'];}
-    if(isset($_POST['password'])){$varPassword = $_POST['password'];}
-    if(isset($_POST['verified-password'])){$varVerifiedPassword = $_POST['verified-password'];}
-    if(isset($_POST['fechaNac'])){$varFechaNacimiento = $_POST['fechaNac'];}
-    if(isset($_POST['telefono'])){$varTelefono = $_POST['telefono'];}
-    if(isset($_POST['preferencias'])){$varPreferencias = $_POST['preferencias'];}
-    if(isset($_POST['genero'])){$varGenero = $_POST['genero'];}
-    if(isset($_POST['terminos'])){$varTerminos = $_POST['terminos'];}
+    if (isset($_POST['id_persona'])) {
+        $varIdPersona = $_POST['id_persona'];
+    }
+    if (isset($_POST['nombre'])) {
+        $varNombre = $_POST['nombre'];
+    }
+    if (isset($_POST['cedula'])) {
+        $varCedula = $_POST['cedula'];
+    }
+    if (isset($_POST['email'])) {
+        $varEmail = $_POST['email'];
+    }
+    if (isset($_POST['password'])) {
+        $varPassword = $_POST['password'];
+    }
+    if (isset($_POST['verified-password'])) {
+        $varVerifiedPassword = $_POST['verified-password'];
+    }
+    if (isset($_POST['fechaNac'])) {
+        $varFechaNacimiento = $_POST['fechaNac'];
+    }
+    if (isset($_POST['telefono'])) {
+        $varTelefono = $_POST['telefono'];
+    }
+    if (isset($_POST['preferencias'])) {
+        $varPreferencias = $_POST['preferencias'];
+    }
+    if (isset($_POST['genero'])) {
+        $varGenero = $_POST['genero'];
+    }
+    if (isset($_POST['terminos'])) {
+        $varTerminos = $_POST['terminos'];
+    }
 
     // validación básica
-    if(strlen(trim($varNombre)) >= 5 && strlen(trim($varCedula)) >= 7 && strlen(trim($varEmail)) >= 8 && strlen(trim($varFechaNacimiento)) == 10 && $varTelefono != "" && $varGenero != "" && $varTerminos != "" ){
+    if (strlen(trim($varNombre)) >= 5 && strlen(trim($varCedula)) >= 7 && strlen(trim($varEmail)) >= 8 && strlen(trim($varFechaNacimiento)) == 10 && $varTelefono != "" && $varGenero != "" && $varTerminos != "") {
 
         // -------- INSERT --------
-        if($varIdPersona == 0){
+        if ($varIdPersona == 0) {
 
             // validar contraseña
-            if($varPassword != $varVerifiedPassword || empty($varPassword)){
+            if ($varPassword != $varVerifiedPassword || empty($varPassword)) {
                 echo "La constraseñas no coinciden ";
                 return;
             }
 
-            try{
+            try {
                 $sqlInse = "INSERT INTO t_clientes_datospersonales 
                 (nombre_completo, cedula, correo, contrasena, fecha_nacimiento, telefono, genero, generos_fav )
                 VALUES(:nombre, :cedula, :email, :contrasena, :fecha_nacimiento, :telefono, :genero, :generos_fav )";
@@ -95,17 +117,17 @@ if(isset($_POST['btnRegistrarse'])){
                 $stmt->execute();
 
                 // redirección
-                header("location: " .$_SERVER['PHP_SELF']. "?msg=creado");
+                header("location: " . $_SERVER['PHP_SELF'] . "?msg=creado");
                 exit();
 
-            }catch (PDOException $e){
-                echo "Error al guardar los datos. ". $e->getMessage();
+            } catch (PDOException $e) {
+                echo "Error al guardar los datos. " . $e->getMessage();
             }
 
-        // -------- UPDATE --------
-        }elseif($varIdPersona > 0){
+            // -------- UPDATE --------
+        } elseif ($varIdPersona > 0) {
 
-            try{
+            try {
                 $sqlUpt = "UPDATE t_clientes_datospersonales 
                 SET nombre_completo = :nombre_completo, 
                 cedula = :cedula, 
@@ -118,15 +140,15 @@ if(isset($_POST['btnRegistrarse'])){
                 WHERE id_persona = :id_persona";
 
                 // si se escribe nueva contraseña
-                if(!empty($varPassword)){
-                    if($varPassword != $varVerifiedPassword){
+                if (!empty($varPassword)) {
+                    if ($varPassword != $varVerifiedPassword) {
                         echo "Las contraseñas no coinciden. ";
                         return;
                     }
                     $passwordHash = password_hash($varPassword, PASSWORD_DEFAULT);
-                }else{
+                } else {
                     // mantener contraseña actual
-                    if(!isset($persona)){
+                    if (!isset($persona)) {
                         $sql = "SELECT contrasena FROM t_clientes_datospersonales WHERE id_persona = :id";
                         $stmt = $pdo->prepare($sql);
                         $stmt->bindParam(":id", $varIdPersona);
@@ -149,14 +171,20 @@ if(isset($_POST['btnRegistrarse'])){
                 $stmt->execute();
 
                 // redirección
-                header("location: " .$_SERVER['PHP_SELF'] . "?msg=actualizado");
+                header("location: " . $_SERVER['PHP_SELF'] . "?msg=actualizado");
                 exit();
 
-            } catch(PDOException $e){
+            } catch (PDOException $e) {
                 echo "Algo salio mal al Actualizar los datos. " . $e->getMessage();
             }
         }
     }
+}
+
+if(isset($persona['correo'])){
+    $varEmail =  $persona['correo'];
+}elseif(isset($_GET['email-port']) && is_string($_GET['email-port'])){
+    $varEmail = trim($_GET['email-port']);
 }
 ?>
 
@@ -186,60 +214,71 @@ if(isset($_POST['btnRegistrarse'])){
             </h1>
 
             <label for="nombre">Nombre Completo:
-                <input type="text" id="nombre" name="nombre" value="<?php echo isset($persona) ? htmlspecialchars($persona['nombre_completo']) : ''; ?>" required>
-                <input type="hidden" name="id_persona" value="<?php echo isset($persona) ? $persona['id_persona'] : 0; ?>">
+                <input type="text" id="nombre" name="nombre"
+                    value="<?php echo isset($persona) ? htmlspecialchars($persona['nombre_completo']) : ''; ?>"
+                    required>
+                <input type="hidden" name="id_persona"
+                    value="<?php echo isset($persona) ? $persona['id_persona'] : 0; ?>">
             </label>
             <label for="cedula">Cedula:
-                <input type="text" id="cedula" name="cedula" value="<?php echo isset($persona) ? htmlspecialchars($persona['cedula']): ''; ?>" required>
-            </label>
-            <label for="email">Correo Electrónico:
-                <input type="email" id="email" name="email" value="<?php echo isset($persona) ? htmlspecialchars($persona['correo']) : ''; ?>" required>
-                <p id="error-email"></p>
+                <input type="text" id="cedula" name="cedula"
+                    value="<?php echo isset($persona) ? htmlspecialchars($persona['cedula']) : ''; ?>"<?= isset($persona['cedula']) ? 'readonly': '' ?> required>
+            </label for="email">Correo Electrónico:
+            <input type="email" id="email" name="email" value="<?= isset($varEmail) ? htmlspecialchars($varEmail, ENT_QUOTES, 'utf-8') : '' ?>" <?= isset($persona['correo']) ? 'readonly' : '' ?> required>
+
+            <p id="error-email"></p>
             </label>
             <label for="password">
                 Contraseña:
-                <input type="password" id="password" name="password" >
+                <input type="password" id="password" name="password">
             </label>
             <label for="verified-password">
                 Confirmar contraseña:
-                <input type="password" id="verified-password" name="verified-password" >
+                <input type="password" id="verified-password" name="verified-password">
                 <p id="error-pass"></p>
             </label>
             <label for="fechaNac">Fecha de nacimiento:
-                <input type="date" id="fechaNac" name="fechaNac" value="<?php echo isset($persona) ? htmlspecialchars($persona['fecha_nacimiento']) : ''; ?>" required>
+                <input type="date" id="fechaNac" name="fechaNac"
+                    value="<?php echo isset($persona) ? htmlspecialchars($persona['fecha_nacimiento']) : ''; ?>"
+                    required>
             </label>
             <label for="telefono">Teléfono:
-                <input type="tel" id="telefono" name="telefono" value="<?php echo isset($persona) ? htmlspecialchars($persona['telefono']) : ''; ?>" required>
+                <input type="tel" id="telefono" name="telefono"
+                    value="<?php echo isset($persona) ? htmlspecialchars($persona['telefono']) : ''; ?>" required>
             </label>
             <fieldset>
                 <legend>Género</legend>
                 <label for="generoM">
                     Masculino
-                    <input type="radio" id="generoM" name="genero" value="Masculino" <?php if(isset($persona) && $persona['genero']=="Masculino") echo "checked"; ?> required>
+                    <input type="radio" id="generoM" name="genero" value="Masculino" <?php if (isset($persona) && $persona['genero'] == "Masculino")
+                        echo "checked"; ?> required>
                 </label>
                 <label for="generoF">
                     Femenino
-                    <input type="radio" id="generoF" name="genero" value="Femenino" <?php if(isset($persona) && $persona['genero']=="Femenino") echo "checked"; ?>>
+                    <input type="radio" id="generoF" name="genero" value="Femenino" <?php if (isset($persona) && $persona['genero'] == "Femenino")
+                        echo "checked"; ?>>
                 </label>
             </fieldset>
             <label for="preferencias">
                 Géneros favoritos:
-                <textarea name="preferencias" id="preferencias"  maxlength="35"
-                    placeholder="Ej: Acción, Comedia, Drama."><?php echo isset($persona) ? htmlspecialchars($persona['generos_fav']) : '';?></textarea>
+                <textarea name="preferencias" id="preferencias" maxlength="35"
+                    placeholder="Ej: Acción, Comedia, Drama."><?php echo isset($persona) ? htmlspecialchars($persona['generos_fav']) : ''; ?></textarea>
             </label>
             <label for="terminos">
-                <input type="checkbox" id="terminos" name="terminos"<?php if(isset($persona)) echo "checked" ?>  required>
-                Aceptar Terminos y Condiciones
-            </label>
+                <input type="checkbox" id="terminos" name="terminos" <?php if (isset($persona))
+                    echo "checked" ?>
+                        required>
+                    Aceptar Terminos y Condiciones
+                </label>
 
-            <button type="submit" id="btnRegistrarse" name="btnRegistrarse">
+                <button type="submit" id="btnRegistrarse" name="btnRegistrarse">
                 <?php echo isset($persona) ? "Actualizar" : "Registrarse"; ?>
             </button>
         </form>
     </main>
-    
+
     <div class="table-cont">
-        <table id="user-table" class="user-table" >
+        <table id="user-table" class="user-table">
             <tr>
                 <th>&nbsp;</th>
                 <th>Nombre Completo</th>
@@ -251,28 +290,28 @@ if(isset($_POST['btnRegistrarse'])){
                 <th>Preferencias</th>
                 <th>&nbsp;</th>
             </tr>
-            
-            <?php 
-                $sql = "SELECT * FROM t_clientes_datospersonales ORDER BY nombre_completo";
-                $stmt = $pdo->prepare($sql);
-                $stmt->execute();
-                $PERSONAS = $stmt->fetchAll(PDO::FETCH_ASSOC);
-                foreach($PERSONAS as $PERSONA){
-                    echo "<tr>";
-                        echo "<td><a href='?editar=".$PERSONA['id_persona']."'>Editar</a></td>";
-                        echo "<td data-label='Nombre'>". htmlspecialchars($PERSONA['nombre_completo']) ."</td>";
-                        echo "<td data-label='Cedula'>". htmlspecialchars($PERSONA['cedula']) ."</td>";
-                        echo "<td data-label='Correo'>". htmlspecialchars($PERSONA['correo']) ."</td>";
-                        echo "<td data-label='Fecha de nacimiento'>".date("y-m-d",strtotime($PERSONA['fecha_nacimiento']))  ."</td>";
-                        echo "<td data-label='Telefono'>". htmlspecialchars($PERSONA['telefono']) ."</td>";
-                        echo "<td data-label='Genero'>". htmlspecialchars($PERSONA['genero']) ."</td>";
-                        echo "<td data-label='Preferencias'>". htmlspecialchars($PERSONA['generos_fav']) ."</td>";
-                        echo "<td><a href='#' onclick='FNC_CONFIRMAR_ELIMINAR(".$PERSONA['id_persona'].")' >Eliminar</a></td>";
-                    echo "</tr>";
-                }
+
+            <?php
+            $sql = "SELECT * FROM t_clientes_datospersonales ORDER BY nombre_completo";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute();
+            $PERSONAS = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($PERSONAS as $PERSONA) {
+                echo "<tr>";
+                echo "<td><a href='?editar=" . $PERSONA['id_persona'] . "'>Editar</a></td>";
+                echo "<td data-label='Nombre'>" . htmlspecialchars($PERSONA['nombre_completo']) . "</td>";
+                echo "<td data-label='Cedula'>" . htmlspecialchars($PERSONA['cedula']) . "</td>";
+                echo "<td data-label='Correo'>" . htmlspecialchars($PERSONA['correo']) . "</td>";
+                echo "<td data-label='Fecha de nacimiento'>" . date("y-m-d", strtotime($PERSONA['fecha_nacimiento'])) . "</td>";
+                echo "<td data-label='Telefono'>" . htmlspecialchars($PERSONA['telefono']) . "</td>";
+                echo "<td data-label='Genero'>" . htmlspecialchars($PERSONA['genero']) . "</td>";
+                echo "<td data-label='Preferencias'>" . htmlspecialchars($PERSONA['generos_fav']) . "</td>";
+                echo "<td><a href='#' onclick='FNC_CONFIRMAR_ELIMINAR(" . $PERSONA['id_persona'] . ")' >Eliminar</a></td>";
+                echo "</tr>";
+            }
             ?>
             
-            
+
         </table>
     </div>
 
@@ -299,20 +338,21 @@ if(isset($_POST['btnRegistrarse'])){
 
         <p class="Fcopy">© 2026 Netflix Clone</p>
     </footer>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script><!-- libreria para poner alerta bonitas que alert()  -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- libreria para poner alerta bonitas que alert()  -->
     <script src="./js/script.js"></script>
     <script>
-        <?php if(isset($_GET['msg'])){ ?>
+        <?php if (isset($_GET['msg'])) { ?>
 
-            <?php if($_GET['msg'] == "creado"){ ?>
+            <?php if ($_GET['msg'] == "creado") { ?>
                 Swal.fire("Listo", "Usuario registrado", "success");
             <?php } ?>
 
-            <?php if($_GET['msg'] == "actualizado"){ ?>
+            <?php if ($_GET['msg'] == "actualizado") { ?>
                 Swal.fire("Listo", "Datos actualizados", "success");
             <?php } ?>
 
-            <?php if($_GET['msg'] == "eliminado"){ ?>
+            <?php if ($_GET['msg'] == "eliminado") { ?>
                 Swal.fire("Eliminado", "Usuario eliminado", "warning");
             <?php } ?>
 

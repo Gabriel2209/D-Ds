@@ -8,8 +8,8 @@ Evitar el error de JavaScript en la página principal. script.js busca campos de
 Listo cuando: la consola del navegador no muestra errores al abrir ninguna página.✅
 
 Hacer que el formulario principal complete su propósito. El campo de email de index.html envía a form.php, pero form.php no usa ese email para rellenar el registro.
-
-Listo cuando: al continuar desde la portada, el email se conserva y se muestra en el formulario.🔄️
+Se modifico para que el usuario no pueda cambiar su cedula ni su email pero esto y hay que adpatarlo para cuando tengamos un rol de admin ☑️
+Listo cuando: al continuar desde la portada, el email se conserva y se muestra en el formulario.✅
 
 P1 — Seguridad y manejo correcto de datos🔄️
 No publicar datos personales en el dump de la base. clientes.sql incluye registros con datos personales y hashes de contraseñas. Para una entrega, conserva el esquema y reemplaza los datos por registros ficticios; si alguno fuera real, elimínalo del repositorio y toma medidas para proteger las cuentas afectadas.
