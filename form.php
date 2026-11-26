@@ -2,6 +2,24 @@
 include "conn.php"; // conexión a la BD
 $pdo = new Conn(); // instancia de la conexión
 
+function validarFecha(
+    string $fecha,
+    string $formato = 'Y-m-d',
+    int $maximo = 120
+): bool{
+    $zona = new DateTimeZone('America/Panama');
+    $dateTime = DateTimeImmutable::createFromFormat($formato, $fecha, $zona);
+    //validar el formato y si es una fecha real 
+    if ($dateTime === false || $dateTime->format($formato) !== $fecha){
+        return false;
+    }
+    $fechaIngresada = $dateTime->setTime(0,0,0);
+    $hoy = new DateTimeImmutable('today', $zona);
+    $fechaMinima = $hoy->modify("-{$maximo} years");
+
+    return $fechaIngresada <= $hoy && $fechaIngresada >= $fechaMinima;
+}
+
 // ----------- EDITAR -----------
 if (isset($_GET['editar'])) {
     $id = $_GET['editar']; // obtenemos el id por URL
@@ -50,6 +68,7 @@ if (isset($_POST['btnRegistrarse'])) {
     $varGenero = "";
     $varIdPersona = 0;
     $varTerminos = "";
+    $varErrores = [];
 
     // capturar datos del formulario
     if (isset($_POST['id_persona'])) {
@@ -62,7 +81,10 @@ if (isset($_POST['btnRegistrarse'])) {
         $varCedula = $_POST['cedula'];
     }
     if (isset($_POST['email'])) {
-        $varEmail = $_POST['email'];
+        $varEmail = trim($_POST['email'] ?? '');
+        if (filter_var($varEmail, FILTER_VALIDATE_EMAIL) === false){
+            $varErrores['email'] = 'Correo invalido';
+        }
     }
     if (isset($_POST['password'])) {
         $varPassword = $_POST['password'];
@@ -71,7 +93,14 @@ if (isset($_POST['btnRegistrarse'])) {
         $varVerifiedPassword = $_POST['verified-password'];
     }
     if (isset($_POST['fechaNac'])) {
-        $varFechaNacimiento = $_POST['fechaNac'];
+        if (is_string($_POST['fechaNac'])){
+            if(!validarFecha($_POST['fechaNac'])){
+                $varErrores['fechaNac'] = 'Error en la fecha de nacimiento';
+            }
+            $varFechaNacimiento = $_POST['fechaNac'];
+        }else{
+            $varErrores['fechaNac'] = 'Error la fecha de nacimiento no es valida';
+        }
     }
     if (isset($_POST['telefono'])) {
         $varTelefono = $_POST['telefono'];
@@ -84,6 +113,11 @@ if (isset($_POST['btnRegistrarse'])) {
     }
     if (isset($_POST['terminos'])) {
         $varTerminos = $_POST['terminos'];
+    }
+    if (!empty($varErrores)){
+        foreach($varErrores as $error){
+            echo "<p>$error</p>";
+        }
     }
 
     // validación básica
@@ -302,7 +336,7 @@ if(isset($persona['correo'])){
                 echo "<td data-label='Nombre'>" . htmlspecialchars($PERSONA['nombre_completo']) . "</td>";
                 echo "<td data-label='Cedula'>" . htmlspecialchars($PERSONA['cedula']) . "</td>";
                 echo "<td data-label='Correo'>" . htmlspecialchars($PERSONA['correo']) . "</td>";
-                echo "<td data-label='Fecha de nacimiento'>" . date("y-m-d", strtotime($PERSONA['fecha_nacimiento'])) . "</td>";
+                echo "<td data-label='Fecha de nacimiento'>" . date("Y-m-d", strtotime($PERSONA['fecha_nacimiento'])) . "</td>";
                 echo "<td data-label='Telefono'>" . htmlspecialchars($PERSONA['telefono']) . "</td>";
                 echo "<td data-label='Genero'>" . htmlspecialchars($PERSONA['genero']) . "</td>";
                 echo "<td data-label='Preferencias'>" . htmlspecialchars($PERSONA['generos_fav']) . "</td>";
