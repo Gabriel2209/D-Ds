@@ -124,6 +124,19 @@ if (isset($_POST['btnRegistrarse'])) {
     if (!isset($_POST['terminos']) || !is_string($_POST['terminos']) || $_POST['terminos'] !== 'aceptado') {
         $varErrores['terminos'] = 'Debes aceptar los términos.';
     }
+    if (!isset($varErrores['cedula']) && $varCedula !== '') {
+        try {
+            $sql = 'SELECT 1 FROM t_clientes_datospersonales WHERE cedula = :cedula LIMIT 1';
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([':cedula' => $varCedula]);
+            if ($stmt->fetchColumn() !== false) {
+                $varErrores['cedula'] = 'Esa cedual ya se encuentra registrada';
+            }
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+            $varErrores['general'] = 'No se pudo validar la cedula. Intentelo de nuevo';
+        }
+    }
     if (!isset($varErrores['email']) && $varEmail !== '') {
         try {
             $sql = 'SELECT 1 FROM t_clientes_datospersonales WHERE correo = :email LIMIT 1';
@@ -170,123 +183,198 @@ if (isset($_POST['btnRegistrarse'])) {
     }
 }
 
-foreach ($varErrores as $error) {
-    echo '<p>' . htmlspecialchars($error, ENT_QUOTES, 'UTF-8') . '</p>';
-}
 ?>
 
 
 <!DOCTYPE html>
-<html>
+<html lang="es">
 
 <head>
-    <title>Netflix</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="./css/form.css">
+    <title>Netflix - Crear cuenta</title>
+    <link rel="stylesheet" href="./css/styles.css">
 </head>
 
-<body>
-    <header>
-        <div class="logo-continer">
-            <a href="./index.html">
-                <img src="./utilidades/img/logo_netflix.png" alt="netflix">
+<body class="auth-page registro-page">
+    <div class="auth-backdrop">
+        <header class="auth-topbar">
+            <a href="./index.html" aria-label="Ir al inicio">
+                <img src="./utilidades/img/logo_netflix.png" alt="Netflix">
             </a>
-        </div>
-    </header>
-    <main>
-        <form action="" method="POST">
-            <h1>
-                Formulario de Registro
-            </h1>
+        </header>
 
-            <label for="nombre">Nombre Completo:
-                <input type="text" id="nombre" name="nombre"
-                    value="<?= htmlspecialchars($varNombre, ENT_QUOTES, 'UTF-8') ?>" required>
-            </label>
-            <label for="cedula">Cedula:
-                <input type="text" id="cedula" name="cedula"
-                    value="<?= htmlspecialchars($varCedula, ENT_QUOTES, 'UTF-8') ?>" required>
-            </label>
-            <label for="email">Correo Electrónico:
-                <input type="email" id="email" name="email"
-                    value="<?= htmlspecialchars($varEmail, ENT_QUOTES, 'UTF-8') ?>" required>
-                <p id="error-email"></p>
-            </label>
-            <label for="password">
-                Contraseña:
-                <input type="password" id="password" name="password">
-            </label>
-            <label for="verified-password">
-                Confirmar contraseña:
-                <input type="password" id="verified-password" name="verified-password">
-                <p id="error-pass"></p>
-            </label>
-            <label for="fechaNac">Fecha de nacimiento:
-                <input type="date" id="fechaNac" name="fechaNac"
-                    value="<?= htmlspecialchars($varFechaNacimiento, ENT_QUOTES, 'UTF-8') ?>" required>
-            </label>
-            <label for="telefono">Teléfono:
-                <input type="tel" id="telefono" name="telefono" required
-                    value="<?= htmlspecialchars($varTelefono, ENT_QUOTES, 'UTF-8') ?>" maxlength="16" minlength="6">
-            </label>
-            <fieldset>
-                <legend>Género</legend>
-                <label for="generoM">
-                    Masculino
-                    <input type="radio" id="generoM" name="genero" value="Masculino"
-                        <?= strtolower($varGenero) === 'masculino' ? 'checked' : '' ?> required>
-                </label>
-                <label for="generoF">
-                    Femenino
-                    <input type="radio" id="generoF" name="genero" value="Femenino"
-                        <?= strtolower($varGenero) === 'femenino' ? 'checked' : '' ?>>
-                </label>
-            </fieldset>
-            <label for="preferencias">
-                Géneros favoritos:
-                <textarea name="preferencias" id="preferencias" maxlength="35"
-                    placeholder="Ej: Acción, Comedia, Drama.">
-                    <?= htmlspecialchars($varPreferencias, ENT_QUOTES, 'UTF-8') ?>
-                </textarea>
-            </label>
-            <label for="terminos">
-                <input type="checkbox" id="terminos" name="terminos" value="aceptado" required>
-                Aceptar Terminos y Condiciones
-            </label>
+        <main class="auth-wrapper">
+            <section class="auth-card auth-card--register" aria-live="polite">
+                <h1 class="auth-card__title">Crear cuenta</h1>
 
-            <button type="submit" id="btnRegistrarse" name="btnRegistrarse">
-                Registrarse
-            </button>
-        </form>
-    </main>
+                <?php if (isset($_GET['msg']) && $_GET['msg'] === 'creado'): ?>
+                    <div class="status-banner status-banner--success" role="status">
+                        El registro se completó correctamente.
+                    </div>
+                <?php elseif (!empty($varErrores)): ?>
+                    <div class="status-banner" role="alert">
+                        <?php foreach ($varErrores as $error): ?>
+                            <p><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
 
+                <form id="auth-form" class="auth-form" action="./registro.php" method="POST" novalidate>
+                    <div class="register-fields">
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <input type="text" id="nombre" name="nombre" placeholder=" "
+                                    value="<?= htmlspecialchars($varNombre, ENT_QUOTES, 'UTF-8') ?>" autocomplete="name"
+                                    required>
+                                <label for="nombre">Nombre completo</label>
+                                <span
+                                    class="input-error"><?= isset($varErrores['nombre']) ? htmlspecialchars($varErrores['nombre'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                            </div>
 
-    <footer>
-        <div class="Flinks">
-            <a href="https://help.netflix.com/support/412">Preguntas frecuentes</a>
-            <a href="https://help.netflix.com/">Centro de ayuda</a>
-            <a href="https://www.netflix.com/youraccount">Cuenta</a>
-            <a href="https://media.netflix.com/">Prensa</a>
-        </div>
+                            <div class="input-group">
+                                <input type="text" id="cedula" name="cedula" placeholder=" "
+                                    value="<?= htmlspecialchars($varCedula, ENT_QUOTES, 'UTF-8') ?>" autocomplete="off"
+                                    required>
+                                <label for="cedula">Cédula</label>
+                                <span
+                                    class="input-error"><?= isset($varErrores['cedula']) ? htmlspecialchars($varErrores['cedula'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                            </div>
+                        </div>
 
-        <div class="Flinks">
-            <a href="https://help.netflix.com/contactus">Contacto</a>
-            <a href="https://jobs.netflix.com/jobs">Empleo</a>
-            <a href="https://help.netflix.com/legal/privacy">Privacidad</a>
-            <a href="https://help.netflix.com/legal/termsofuse">Términos de uso</a>
-        </div>
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <input type="date" id="fechaNac" name="fechaNac"
+                                    value="<?= htmlspecialchars($varFechaNacimiento, ENT_QUOTES, 'UTF-8') ?>"
+                                    autocomplete="bday" required>
+                                <label for="fechaNac" class="label--pinned">Fecha de nacimiento</label>
+                                <span
+                                    class="input-error"><?= isset($varErrores['fechaNac']) ? htmlspecialchars($varErrores['fechaNac'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                            </div>
 
-        <div class="Flinks">
-            <a href="https://www.netflix.com/watch">Formas de ver</a>
-            <a href="https://help.netflix.com/legal/corpinfo">Información corporativa</a>
-            <a href="https://www.netflix.com/pa/browse/genre/839338">Solo en Netflix</a>
-        </div>
+                            <fieldset id="genero" class="gender-group" tabindex="-1">
+                                <legend>Género</legend>
+                                <div class="gender-options">
+                                    <label for="generoM">
+                                        <input type="radio" id="generoM" name="genero" value="Masculino"
+                                            <?= strtolower($varGenero) === 'masculino' ? 'checked' : '' ?> required>
+                                        Masculino
+                                    </label>
+                                    <label for="generoF">
+                                        <input type="radio" id="generoF" name="genero" value="Femenino"
+                                            <?= strtolower($varGenero) === 'femenino' ? 'checked' : '' ?>>
+                                        Femenino
+                                    </label>
+                                </div>
+                                <span class="input-error"
+                                    data-error-for="genero"><?= isset($varErrores['genero']) ? htmlspecialchars($varErrores['genero'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                            </fieldset>
+                        </div>
 
-        <p class="Fcopy">© 2026 Netflix Clone</p>
-    </footer>
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <input type="tel" id="telefono" name="telefono" placeholder=" "
+                                    value="<?= htmlspecialchars($varTelefono, ENT_QUOTES, 'UTF-8') ?>"
+                                    autocomplete="tel" maxlength="16" minlength="6" required>
+                                <label for="telefono">Teléfono</label>
+                                <span
+                                    class="input-error"><?= isset($varErrores['telefono']) ? htmlspecialchars($varErrores['telefono'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                            </div>
+                        </div>
+
+                        <?php $preferenciasSeleccionadas = array_filter(array_map('trim', explode(',', $varPreferencias))); ?>
+                        <fieldset id="favorite-genres" class="fieldset-group" tabindex="-1">
+                            <legend class="fieldset-label">Géneros favoritos</legend>
+                            <div class="genre-chips">
+                                <?php foreach (['Acción', 'Drama', 'Comedia', 'Ciencia ficción', 'Terror', 'Suspenso', 'Documental', 'Animación'] as $opcionGenero): ?>
+                                    <label class="chip">
+                                        <input type="checkbox" name="genre-option"
+                                            value="<?= htmlspecialchars($opcionGenero, ENT_QUOTES, 'UTF-8') ?>"
+                                            <?= in_array($opcionGenero, $preferenciasSeleccionadas, true) ? 'checked' : '' ?>>
+                                        <span><?= htmlspecialchars($opcionGenero, ENT_QUOTES, 'UTF-8') ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                            <input type="hidden" id="preferencias" name="preferencias"
+                                value="<?= htmlspecialchars($varPreferencias, ENT_QUOTES, 'UTF-8') ?>">
+                            <span class="input-error"
+                                data-error-for="favorite-genres"><?= isset($varErrores['preferencias']) ? htmlspecialchars($varErrores['preferencias'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                        </fieldset>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="email" id="email" name="email" placeholder=" "
+                            value="<?= htmlspecialchars($varEmail, ENT_QUOTES, 'UTF-8') ?>" autocomplete="email"
+                            required>
+                        <label for="email">Correo electrónico</label>
+                        <span
+                            class="input-error"><?= isset($varErrores['email']) ? htmlspecialchars($varErrores['email'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="password" id="password" name="password" placeholder=" " autocomplete="new-password"
+                            required>
+                        <label for="password">Contraseña</label>
+                        <button type="button" id="toggle-password" class="password-toggle"
+                            aria-label="Mostrar contraseña" aria-controls="password">Mostrar</button>
+                        <span
+                            class="input-error"><?= isset($varErrores['password']) ? htmlspecialchars($varErrores['password'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                    </div>
+
+                    <div class="register-tail">
+                        <div class="input-group">
+                            <input type="password" id="verified-password" name="verified-password" placeholder=" "
+                                autocomplete="new-password" required>
+                            <label for="verified-password">Verificar contraseña</label>
+                            <button type="button" id="toggle-verified-password" class="password-toggle"
+                                aria-label="Mostrar contraseña de verificación"
+                                aria-controls="verified-password">Mostrar</button>
+                            <span class="input-error" data-error-for="verified-password"></span>
+                        </div>
+
+                        <div id="terms-group" class="terms-group">
+                            <label class="checkbox-label" for="terminos">
+                                <input type="checkbox" id="terminos" name="terminos" value="aceptado" required>
+                                <span>Acepto los términos y condiciones y la política de privacidad.</span>
+                            </label>
+                            <span
+                                class="terms-error"><?= isset($varErrores['terminos']) ? htmlspecialchars($varErrores['terminos'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="btnRegistrarse" value="1">
+                    <button type="submit" id="submit-btn" class="btn" name="btnRegistrarse" value="1">
+                        Completar registro
+                    </button>
+                </form>
+            </section>
+        </main>
+
+        <footer class="auth-footer">
+            <div class="Flinks">
+                <a href="https://help.netflix.com/support/412">Preguntas frecuentes</a>
+                <a href="https://help.netflix.com/">Centro de ayuda</a>
+                <a href="https://www.netflix.com/youraccount">Cuenta</a>
+                <a href="https://media.netflix.com/">Prensa</a>
+            </div>
+
+            <div class="Flinks">
+                <a href="https://help.netflix.com/contactus">Contacto</a>
+                <a href="https://jobs.netflix.com/jobs">Empleo</a>
+                <a href="https://help.netflix.com/legal/privacy">Privacidad</a>
+                <a href="https://help.netflix.com/legal/termsofuse">Términos de uso</a>
+            </div>
+
+            <div class="Flinks">
+                <a href="https://www.netflix.com/watch">Formas de ver</a>
+                <a href="https://help.netflix.com/legal/corpinfo">Información corporativa</a>
+                <a href="https://www.netflix.com/pa/browse/genre/839338">Solo en Netflix</a>
+            </div>
+
+            <p class="Fcopy">© 2026 Netflix Clone</p>
+        </footer>
+    </div>
     <script src="./js/script.js"></script>
 </body>
-
 
 </html>

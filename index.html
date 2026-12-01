@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="UTF-8">
@@ -14,7 +14,7 @@
             <a href="index.html">
                 <img src="./utilidades/img/logo_netflix.png" alt="netflix">
             </a>
-            <button onclick="location.href='./form.php'" class="btn-registrarse">Registrarse</button>
+            <button onclick="location.href='./login.php?mode=register'" class="btn-registrarse">Registrarse</button>
         </nav>
 
     </header>
@@ -26,8 +26,8 @@
                 <p>¿Quieres ver Netflix ya? Ingresa tu email para crear una cuenta o reiniciar tu membresía de Netflix.
                 </p>
 
-                <form action="./form.php" method="get" id="hero-form" class="hero-form">
-                    <input type="email" id="email-form" name="email-port" placeholder="Email" required>
+                <form action="./login.php" method="get" id="hero-form" class="hero-form">
+                    <input type="email" id="email-form" name="email" placeholder="Email" required>
                     <button type="submit" class="btn-hero">Comenzar >
                     </button>
                 </form>

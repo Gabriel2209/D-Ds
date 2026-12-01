@@ -200,6 +200,9 @@ footer p:last-child{
     font-size: 12px;
     color: #555;
 }
+form[hidden]{
+    display: none !important;
+}
 @media(max-width: 480px){
     header h2{
         font-size: 26px;

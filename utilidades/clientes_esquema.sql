@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 26-11-2026 a las 04:39:16
+-- Tiempo de generación: 29-11-2026 a las 23:05:46
 -- Versión del servidor: 10.11.16-MariaDB
 -- Versión de PHP: 8.3.36
 
@@ -36,7 +36,8 @@ CREATE TABLE `t_clientes_datospersonales` (
   `fecha_nacimiento` date NOT NULL,
   `telefono` varchar(20) NOT NULL,
   `genero` varchar(9) NOT NULL,
-  `generos_fav` varchar(1500) DEFAULT NULL
+  `generos_fav` varchar(1500) DEFAULT NULL,
+  `rol` enum('user','admin') NOT NULL DEFAULT 'user'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

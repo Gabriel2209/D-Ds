@@ -9,17 +9,17 @@ class Conn extends PDO
 
 
     public function __construct(){
-        try{
-            parent::__construct(
-                "mysql:host=". $this->hostDB . 
-                ";dbname=" . $this->nameDB . 
-                ";", $this->userDB,
-                $this->passDB,
-                array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION));
-        }catch(PDOException $e){
-            echo "Error: " . $e->getMessage();
-            exit;
-        }
+        $dsn = "mysql:host={$this->hostDB};dbname={$this->nameDB};charset=utf8mb4";
+        parent::__construct(
+            $dsn,
+            $this->userDB,
+            $this->passDB,
+            [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES => false
+            ]
+        );
     }
 }
 

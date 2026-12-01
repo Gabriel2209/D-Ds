@@ -7,18 +7,17 @@ Evitar el error de JavaScript en la página principal. script.js busca campos de
 
 Listo cuando: la consola del navegador no muestra errores al abrir ninguna página.✅
 
-Hacer que el formulario principal complete su propósito. El campo de email de index.html envía a form.php, pero form.php no usa ese email para rellenar el registro.
-Se modifico para que el usuario no pueda cambiar su cedula ni su email pero esto y hay que adpatarlo para cuando tengamos un rol de admin ☑️
+Hacer que el formulario principal complete su propósito. El correo de `index.html` se envía a `login.php` y se conserva al mostrar el flujo de autenticación y registro. ✅
 Listo cuando: al continuar desde la portada, el email se conserva y se muestra en el formulario.✅
 
 P1 — Seguridad y manejo correcto de datos🔄️
-No publicar datos personales en el dump de la base. clientes.sql incluye registros con datos personales y hashes de contraseñas. Para una entrega, conserva el esquema y reemplaza los datos por registros ficticios; si alguno fuera real, elimínalo del repositorio y toma medidas para proteger las cuentas afectadas.
+No publicar datos personales en el dump de la base. El archivo actual `utilidades/clientes_esquema.sql` contiene solo el esquema y no incluye registros personales ni hashes de contraseñas. ✅
 Proteger las operaciones de escritura. Eliminar registros se ejecuta mediante GET, y las operaciones de registro/edición no muestran protección CSRF. Usa POST para eliminar y agrega tokens CSRF a las operaciones que modifican datos.
 Validar todos los campos en el servidor. Las comprobaciones de form.php son principalmente de longitud o presencia. Valida formato y rangos —incluida fecha, email, cédula, teléfono y género— en PHP; la validación del navegador debe ser solo una ayuda de UX.
 Evitar revelar detalles internos al usuario. conn.php y form.php imprimen mensajes de excepciones de base de datos. Registra el detalle en el servidor y muestra al usuario un mensaje genérico, sin revelar consultas, configuración ni información del sistema.
 Validar rigurosamente IDs y resultados de consultas. Convierte y valida los IDs de edición/eliminación, y gestiona explícitamente el caso de registro inexistente antes de acceder a sus datos.
 Mantener la salida escapada de forma consistente. Escapa los valores dinámicos al renderizarlos en HTML, usando el charset apropiado y escape de comillas, incluidos valores insertados en atributos.
-El proyecto almacena hashes con password_hash, lo cual es una buena base. Aun así, actualmente el registro no equivale a un sistema de autenticación: no se ve un flujo de inicio de sesión ni de autorización.
+El proyecto almacena hashes con password_hash y ya cuenta con un flujo de inicio de sesión, sesiones y autorización por rol para los paneles de usuario y administración. ✅
 
 P2 — Calidad del CRUD y experiencia🔄️
 Corregir la validación inicial del navegador. Al cargar la página, script.js marca cédula, email y teléfono como válidos si no están vacíos, aunque no cumplan sus formatos. Reutiliza las mismas reglas de validación durante la carga y al editar.

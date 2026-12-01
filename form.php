@@ -1,5 +1,14 @@
 <?php
-include "conn.php"; // conexión a la BD
+session_start();
+if (!isset($_SESSION['id_persona'], $_SESSION['rol'])){
+    header('Location: login.php');
+    exit();
+}
+if ($_SESSION['rol'] !== 'admin'){
+    header('Location: user.php');
+    exit();
+}
+require_once __DIR__ . '/conn.php'; // conexión a la BD
 $pdo = new Conn(); // instancia de la conexión
 
 function validarFecha(
@@ -304,7 +313,7 @@ if (!empty($varErrores)) {
         </div>
     </header>
     <main>
-        <form action="" method="POST">
+        <form action="" method="POST" <?= !isset($persona) ? 'hidden' : '';?>>
             <h1>
                 <?php echo isset($persona) ? "Actualizar Usuario" : "Formulario de Registro" ?>
             </h1>
