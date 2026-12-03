@@ -671,20 +671,13 @@ document.addEventListener(
             document.getElementById('adminEditName').value = varDatosUsuario.nombre || '';
             document.getElementById('adminEditEmail').value = varDatosUsuario.correo || '';
             document.getElementById('adminEditRole').value = varDatosUsuario.rol || 'user';
+            document.getElementById('adminEditId').value = varDatosUsuario.id || '';
             FNC_ABRIR_MODAL_EDICION(VAR_BOTON_EDITAR);
           }
         );
       }
     );
 
-    // Impide cualquier envío porque esta integración es exclusivamente visual.
-    if (VAR_FORMULARIO_EDICION) {
-      VAR_FORMULARIO_EDICION.addEventListener(
-        "submit",
-        function FNC_EVITAR_GUARDADO_VISUAL(VAR_EVENTO) {
-          VAR_EVENTO.preventDefault();
-        }
-      );
-    }
+    
   }
 );

@@ -1,6 +1,17 @@
 <?php
-include "conn.php"; // conexión a la BD
-$pdo = new Conn(); // instancia de la conexión
+require_once __DIR__ . '/seguridad.php';
+FNC_INICIAR_SESION();
+$varTokenCsrf = FNC_OBTENER_TOKEN_CSRF();
+require_once __DIR__ . '/conn.php';
+
+$pdo = null;
+$varErrores = [];
+try {
+    $pdo = new Conn();
+} catch (PDOException $e) {
+    error_log($e->getMessage());
+    $varErrores['general'] = 'No se pudo conectar con el servicio. Inténtalo más tarde.';
+}
 
 function validarFecha(
     string $fecha,
@@ -21,7 +32,6 @@ function validarFecha(
 }
 
 // ----------- REGISTRO -----------
-$varErrores = [];
 $varNombre = '';
 $varCedula = '';
 $varEmail = '';
@@ -32,7 +42,11 @@ $varTelefono = '';
 $varPreferencias = '';
 $varGenero = '';
 
-if (isset($_POST['btnRegistrarse'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
+    if (!FNC_VALIDAR_TOKEN_CSRF($_POST['token_csrf'] ?? null)) {
+        $varErrores['general'] = 'La solicitud venció o no es válida. Recarga la página e inténtalo de nuevo.';
+    }
+
     if (isset($_POST['nombre']) && is_string($_POST['nombre'])) {
         $varNombre = trim($_POST['nombre']);
 
@@ -76,6 +90,8 @@ if (isset($_POST['btnRegistrarse'])) {
             $varErrores['password'] = 'La contraseña es obligatoria.';
         } elseif ($varPassword !== $varVerifiedPassword) {
             $varErrores['password'] = 'Las contraseñas no coinciden.';
+        } elseif (mb_strlen($varPassword, 'UTF-8') < 8 || mb_strlen($varPassword, 'UTF-8') > 128) {
+            $varErrores['password'] = 'La contraseña debe tener entre 8 y 128 caracteres.';
         }
     } else {
         $varErrores['password'] = 'Debes completar ambos campos de contraseña.';
@@ -124,7 +140,7 @@ if (isset($_POST['btnRegistrarse'])) {
     if (!isset($_POST['terminos']) || !is_string($_POST['terminos']) || $_POST['terminos'] !== 'aceptado') {
         $varErrores['terminos'] = 'Debes aceptar los términos.';
     }
-    if (!isset($varErrores['cedula']) && $varCedula !== '') {
+    if ($pdo instanceof PDO && !isset($varErrores['cedula']) && $varCedula !== '') {
         try {
             $sql = 'SELECT 1 FROM t_clientes_datospersonales WHERE cedula = :cedula LIMIT 1';
             $stmt = $pdo->prepare($sql);
@@ -137,7 +153,7 @@ if (isset($_POST['btnRegistrarse'])) {
             $varErrores['general'] = 'No se pudo validar la cedula. Intentelo de nuevo';
         }
     }
-    if (!isset($varErrores['email']) && $varEmail !== '') {
+    if ($pdo instanceof PDO && !isset($varErrores['email']) && $varEmail !== '') {
         try {
             $sql = 'SELECT 1 FROM t_clientes_datospersonales WHERE correo = :email LIMIT 1';
             $stmt = $pdo->prepare($sql);
@@ -221,6 +237,7 @@ if (isset($_POST['btnRegistrarse'])) {
                 <?php endif; ?>
 
                 <form id="auth-form" class="auth-form" action="./registro.php" method="POST" novalidate>
+                    <input type="hidden" name="token_csrf" value="<?= htmlspecialchars($varTokenCsrf, ENT_QUOTES, 'UTF-8') ?>">
                     <div class="register-fields">
                         <div class="form-grid">
                             <div class="input-group">

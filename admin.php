@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/seguridad.php';
+FNC_INICIAR_SESION();
 if (!isset($_SESSION['id_persona'], $_SESSION['rol'])) {
     header('Location: login.php');
     exit();
@@ -8,9 +9,17 @@ if ($_SESSION['rol'] !== 'admin') {
     header('Location: user.php');
     exit();
 }
+$varTokenCsrf = FNC_OBTENER_TOKEN_CSRF();
+
 require_once __DIR__ . '/conn.php';
 $varUsuariosAdmin = [];
+$pdo = null;
 $varErrorAdmin = '';
+$varMensajeAdmin = (
+    isset($_GET['msg']) &&
+    is_string($_GET['msg']) &&
+    $_GET['msg'] === 'actualizado'
+) ? 'Los cambios se guardaron exitosamente' : '';
 try {
     $pdo = new Conn();
     $sql = 'SELECT id_persona, nombre_completo, correo, rol FROM t_clientes_datospersonales WHERE rol = "user" ORDER BY nombre_completo asc;';
@@ -26,6 +35,70 @@ $VAR_NOMBRE_ADMIN = isset($_SESSION['nombre_completo']) && is_string($_SESSION['
     : 'Administrador';
 $VAR_NOMBRE_ADMIN = $VAR_NOMBRE_ADMIN !== '' ? $VAR_NOMBRE_ADMIN : 'Administrador';
 $VAR_ROL_ADMIN = 'Administrador';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnActualizar'])) {
+    if (!FNC_VALIDAR_TOKEN_CSRF($_POST['token_csrf'] ?? null)) {
+        $varErrorAdmin = 'La solicitud no es válida. Recarga la página e inténtalo de nuevo.';
+    } elseif (!($pdo instanceof PDO)) {
+        $varErrorAdmin = 'No se pudo actualizar el usuario. Inténtalo más tarde.';
+    } else {
+        $varNombreRecibido = $_POST['nombre'] ?? null;
+        $varEmailRecibido = $_POST['email'] ?? null;
+        $varRolRecibido = $_POST['rol'] ?? null;
+        $varIdRecibido = $_POST['id_persona'] ?? null;
+        $varIdPersona = is_string($varIdRecibido) ? filter_var($varIdRecibido, FILTER_VALIDATE_INT) : false;
+        $varUpdNombre = is_string($varNombreRecibido) ? trim($varNombreRecibido) : '';
+        $varUpdEmail = is_string($varEmailRecibido) ? trim($varEmailRecibido) : '';
+        $varUpdRol = is_string($varRolRecibido) ? strtolower($varRolRecibido) : '';
+        $varPatronNombre = '/\A[\p{L}\p{M} \'-]{2,60}\z/u';
+
+        if ($varIdPersona === false || $varIdPersona <= 0) {
+            $varErrorAdmin = 'El usuario seleccionado no es válido.';
+        } elseif (
+            !preg_match($varPatronNombre, $varUpdNombre) ||
+            filter_var($varUpdEmail, FILTER_VALIDATE_EMAIL) === false ||
+            !in_array($varUpdRol, ['user', 'admin'], true)
+        ) {
+            $varErrorAdmin = 'Revisa el nombre, el correo y el rol.';
+        } else {
+            try {
+                $varConsultaUsuario = $pdo->prepare(
+                    'SELECT 1 FROM t_clientes_datospersonales WHERE id_persona = :id AND rol = :rol LIMIT 1'
+                );
+                $varConsultaUsuario->execute([':id' => $varIdPersona, ':rol' => 'user']);
+
+                if ($varConsultaUsuario->fetchColumn() === false) {
+                    $varErrorAdmin = 'No se encontró el usuario seleccionado.';
+                } else {
+                    $varConsultaCorreo = $pdo->prepare(
+                        'SELECT 1 FROM t_clientes_datospersonales WHERE correo = :correo AND id_persona <> :id LIMIT 1'
+                    );
+                    $varConsultaCorreo->execute([':correo' => $varUpdEmail, ':id' => $varIdPersona]);
+
+                    if ($varConsultaCorreo->fetchColumn() !== false) {
+                        $varErrorAdmin = 'Ese correo ya pertenece a otra cuenta.';
+                    } else {
+                        $varActualizar = $pdo->prepare(
+                            'UPDATE t_clientes_datospersonales SET nombre_completo = :nombre, correo = :correo, rol = :rol WHERE id_persona = :id AND rol = :rol_actual'
+                        );
+                        $varActualizar->execute([
+                            ':nombre' => $varUpdNombre,
+                            ':correo' => $varUpdEmail,
+                            ':rol' => $varUpdRol,
+                            ':id' => $varIdPersona,
+                            ':rol_actual' => 'user'
+                        ]);
+                        header('Location: admin.php?msg=actualizado');
+                        exit();
+                    }
+                }
+            } catch (PDOException $e) {
+                error_log($e->getMessage());
+                $varErrorAdmin = 'No se pudo actualizar el usuario. Inténtalo de nuevo.';
+            }
+        }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -77,7 +150,8 @@ $VAR_ROL_ADMIN = 'Administrador';
                     }
                     ?>
                     <div class="admin-perfil__avatar" aria-hidden="true">
-                        <?= htmlspecialchars($VAR_INICIALES_ADMIN, ENT_QUOTES, 'UTF-8') ?></div>
+                        <?= htmlspecialchars($VAR_INICIALES_ADMIN, ENT_QUOTES, 'UTF-8') ?>
+                    </div>
                     <div class="admin-perfil__info">
                         <span
                             class="admin-perfil__nombre"><?= htmlspecialchars($VAR_NOMBRE_ADMIN, ENT_QUOTES, 'UTF-8') ?></span>
@@ -119,7 +193,11 @@ $VAR_ROL_ADMIN = 'Administrador';
                         <p>Administración de cuentas de la plataforma.</p>
                     </div>
                 </div>
-
+                <?php if($varMensajeAdmin !== ''): ?>
+                    <div class="admin-notificacion admin-notificacion--exito" role="status">
+                        <?= htmlspecialchars($varMensajeAdmin, ENT_QUOTES, 'UTF-8') ?>
+                    </div>
+                <?php endif; ?>
                 <section class="admin-tabla-contenedor" aria-labelledby="adminTablaTitulo">
                     <h2 id="adminTablaTitulo" class="admin-visualmente-oculto">Lista de usuarios</h2>
                     <div class="admin-tabla-responsiva">
@@ -152,18 +230,18 @@ $VAR_ROL_ADMIN = 'Administrador';
                                 <?php else: ?>
                                     <?php foreach ($varUsuariosAdmin as $varUsuario): ?>
                                         <tr data-admin-user-row>
-                                            <td><?= htmlspecialchars($varUsuario['nombre_completo'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td><?= htmlspecialchars($varUsuario['nombre_completo'], ENT_QUOTES, 'UTF-8') ?>
+                                            </td>
                                             <td><?= htmlspecialchars($varUsuario['correo'], ENT_QUOTES, 'UTF-8') ?></td>
                                             <td><?= htmlspecialchars($varUsuario['rol'], ENT_QUOTES, 'UTF-8') ?></td>
                                             <td class="admin-tabla__acciones">
-                                                <button 
-                                                type="button" 
-                                                class="admin-button admin-boton--secundario" 
-                                                data-admin-edit-user 
-                                                data-nombre="<?=htmlspecialchars($varUsuario['nombre_completo'], ENT_QUOTES, "UTF-8")?>"
-                                                data-correo="<?= htmlspecialchars($varUsuario['correo'], ENT_QUOTES, 'UTF-8')?>"
-                                                data-rol="<?= htmlspecialchars($varUsuario['rol'], ENT_QUOTES, 'UTF-8')?>">
-                                                Editar
+                                                <button type="button" class="admin-button admin-boton--secundario"
+                                                    data-admin-edit-user
+                                                    data-nombre="<?= htmlspecialchars($varUsuario['nombre_completo'], ENT_QUOTES, "UTF-8") ?>"
+                                                    data-correo="<?= htmlspecialchars($varUsuario['correo'], ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-rol="<?= htmlspecialchars($varUsuario['rol'], ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-id="<?= (int) $varUsuario['id_persona'] ?>">
+                                                    Editar
                                                 </button>
                                             </td>
                                         </tr>
@@ -185,23 +263,29 @@ $VAR_ROL_ADMIN = 'Administrador';
                 <button type="button" class="admin-modal__cerrar" id="adminCloseEditModal"
                     aria-label="Cerrar modal">&times;</button>
             </div>
-            <form id="adminEditForm" novalidate>
+            <form id="adminEditForm" method="POST" action="./admin.php" novalidate>
+                <input type="hidden" name="id_persona" id="adminEditId">
+                <input type="hidden" name="token_csrf"
+                    value="<?= htmlspecialchars($varTokenCsrf, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="admin-form__grupo">
                     <label for="adminEditName">Nombre completo</label>
-                    <input type="text" id="adminEditName" autocomplete="name">
+                    <input type="text" name="nombre" id="adminEditName" autocomplete="name">
                 </div>
                 <div class="admin-form__grupo">
                     <label for="adminEditEmail">Correo electrónico</label>
-                    <input type="email" id="adminEditEmail" autocomplete="email">
+                    <input type="email" name="email" id="adminEditEmail" autocomplete="email">
                 </div>
                 <div class="admin-form__grupo">
                     <label for="adminEditRole">Rol</label>
-                    <select id="adminEditRole">
+                    <select id="adminEditRole" name="rol">
                         <option value="user">Usuario</option>
                         <option value="admin">Administrador</option>
                     </select>
                 </div>
                 <div class="admin-modal__acciones">
+                    <button type="submit" class="admin-boton admin-boton--secundario" name="btnActualizar" value="1">
+                        Guardar cambios
+                    </button>
                     <button type="button" class="admin-boton admin-boton--secundario"
                         id="adminCancelEditModal">Cerrar</button>
                 </div>

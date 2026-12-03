@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/seguridad.php';
+FNC_INICIAR_SESION();
 if (!isset($_SESSION['id_persona'], $_SESSION['rol'])){
     header('Location: login.php');
     exit();
@@ -8,8 +9,16 @@ if ($_SESSION['rol'] !== 'admin'){
     header('Location: user.php');
     exit();
 }
-require_once __DIR__ . '/conn.php'; // conexión a la BD
-$pdo = new Conn(); // instancia de la conexión
+require_once __DIR__ . '/conn.php';
+$varTokenCsrf = FNC_OBTENER_TOKEN_CSRF();
+$varErrores = [];
+$pdo = null;
+try {
+    $pdo = new Conn();
+} catch (PDOException $e) {
+    error_log($e->getMessage());
+    $varErrores['general'] = 'No se pudo conectar con el servicio. Inténtalo más tarde.';
+}
 
 function validarFecha(
     string $fecha,
@@ -30,7 +39,7 @@ function validarFecha(
 }
 
 // ----------- INSERTAR / ACTUALIZAR -----------
-if (isset($_POST['btnRegistrarse'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
 
     // variables vacías
     $varNombre = "";
@@ -44,7 +53,11 @@ if (isset($_POST['btnRegistrarse'])) {
     $varGenero = "";
     $varIdPersona = 0;
     $varTerminos = "";
-    $varErrores = [];
+    $varPatronNombre = '/\A[\p{L}\p{M} \'-]{2,60}\z/u';
+
+    if (!FNC_VALIDAR_TOKEN_CSRF($_POST['token_csrf'] ?? null)) {
+        $varErrores['general'] = 'La solicitud venció o no es válida. Recarga la página e inténtalo de nuevo.';
+    }
 
     // capturar datos del formulario
     if (isset($_POST['id_persona']) && is_string($_POST['id_persona'])) {
@@ -58,7 +71,7 @@ if (isset($_POST['btnRegistrarse'])) {
         $varErrores['id_persona'] = 'Error el id no es valido';
     }
     if (isset($_POST['nombre']) && is_string($_POST['nombre'])) {
-        if (preg_match('/\A[\p{L}\p{M} \'-]{2,60}\z/u', trim($_POST['nombre']))) {
+        if (preg_match($varPatronNombre, trim($_POST['nombre']))) {
             $varNombre = trim($_POST['nombre']);
         } else {
             $varErrores['nombre'] = 'Error el nombre debe ser texto';
@@ -76,11 +89,13 @@ if (isset($_POST['btnRegistrarse'])) {
     } else {
         $varErrores['cedula'] = 'Error en el formato de cedula';
     }
-    if (isset($_POST['email'])) {
-        $varEmail = trim($_POST['email'] ?? '');
+    if (isset($_POST['email']) && is_string($_POST['email'])) {
+        $varEmail = trim($_POST['email']);
         if (filter_var($varEmail, FILTER_VALIDATE_EMAIL) === false) {
             $varErrores['email'] = 'Correo invalido';
         }
+    } else {
+        $varErrores['email'] = 'Correo invalido';
     }
     if (isset($_POST['password'], $_POST['verified-password']) && is_string($_POST['password']) && is_string($_POST['verified-password'])) {
         if ($_POST['password'] !== $_POST['verified-password']) {
@@ -91,15 +106,13 @@ if (isset($_POST['btnRegistrarse'])) {
     } else {
         $varErrores['password'] = 'Error en las contraseñas';
     }
-    if (isset($_POST['fechaNac'])) {
-        if (is_string($_POST['fechaNac'])) {
-            if (!validarFecha($_POST['fechaNac'])) {
-                $varErrores['fechaNac'] = 'Error en la fecha de nacimiento';
-            }
-            $varFechaNacimiento = $_POST['fechaNac'];
-        } else {
-            $varErrores['fechaNac'] = 'Error la fecha de nacimiento no es valida';
+    if (isset($_POST['fechaNac']) && is_string($_POST['fechaNac'])) {
+        $varFechaNacimiento = $_POST['fechaNac'];
+        if (!validarFecha($varFechaNacimiento)) {
+            $varErrores['fechaNac'] = 'Error en la fecha de nacimiento';
         }
+    } else {
+        $varErrores['fechaNac'] = 'Error en la fecha de nacimiento';
     }
     if (isset($_POST['telefono']) && is_string($_POST['telefono'])) {
         if (preg_match('/\A\+?[0-9]{6,15}\z/', trim($_POST['telefono']))) {
@@ -131,20 +144,30 @@ if (isset($_POST['btnRegistrarse'])) {
     } else {
         $varErrores['genero'] = 'Error seleccione un genero valido';
     }
-    if (isset($_POST['terminos'])) {
+    if (isset($_POST['terminos']) && is_string($_POST['terminos']) && $_POST['terminos'] === 'aceptado') {
         $varTerminos = $_POST['terminos'];
+    } else {
+        $varErrores['terminos'] = 'Debes aceptar los términos.';
+    }
+
+    if ($varIdPersona === 0 && $varPassword === '') {
+        $varErrores['password'] = 'La contraseña es obligatoria.';
+    } elseif ($varPassword !== $varVerifiedPassword) {
+        $varErrores['password'] = 'Las contraseñas no coinciden.';
+    } elseif ($varPassword !== '' && (mb_strlen($varPassword, 'UTF-8') < 8 || mb_strlen($varPassword, 'UTF-8') > 128)) {
+        $varErrores['password'] = 'La contraseña debe tener entre 8 y 128 caracteres.';
     }
 
     // validación básica
-    if (strlen(trim($varNombre)) >= 5 && strlen(trim($varCedula)) >= 7 && strlen(trim($varEmail)) >= 8 && strlen(trim($varFechaNacimiento)) == 10 && $varTelefono != "" && $varGenero != "" && $varTerminos != "") {
+    if (strlen(trim($varNombre)) < 5 || strlen(trim($varCedula)) < 7 || $varEmail === '' || $varFechaNacimiento === '' || $varTelefono === '' || $varGenero === '' || $varTerminos !== 'aceptado') {
+        $varErrores['general'] = 'Revisa los campos obligatorios antes de guardar.';
+    }
+
+    if (empty($varErrores) && $pdo instanceof PDO) {
 
         // -------- INSERT --------
-        if ($varIdPersona === 0 && $varPassword === '') {
-            $varErrores['password'] = 'La contrasena es obligatoria';
-        }
-
         // validar contraseña
-        if (empty($varErrores) && $varIdPersona === 0) {
+        if ($varIdPersona === 0) {
             try {
                 $sql = "INSERT INTO t_clientes_datospersonales 
                 (nombre_completo, cedula, correo, contrasena, fecha_nacimiento, telefono, genero, generos_fav )
@@ -188,49 +211,45 @@ if (isset($_POST['btnRegistrarse'])) {
                 generos_fav = :generos_fav
                 WHERE id_persona = :id_persona";
 
-                // si se escribe nueva contraseña
-                if (!empty($varPassword)) {
-                    if ($varPassword != $varVerifiedPassword) {
-                        echo "Las contraseñas no coinciden. ";
-                        return;
-                    }
+                $consultaPersona = $pdo->prepare('SELECT contrasena FROM t_clientes_datospersonales WHERE id_persona = :id LIMIT 1');
+                $consultaPersona->execute([':id' => $varIdPersona]);
+                $varPersonaActualizada = $consultaPersona->fetch(PDO::FETCH_ASSOC);
+                if ($varPersonaActualizada === false) {
+                    $varErrores['id_persona'] = 'No se encontró el registro que intentas actualizar.';
+                } elseif ($varPassword !== '') {
                     $passwordHash = password_hash($varPassword, PASSWORD_DEFAULT);
                 } else {
-                    // mantener contraseña actual
-                    if (!isset($persona)) {
-                        $sql = "SELECT contrasena FROM t_clientes_datospersonales WHERE id_persona = :id";
-                        $stmt = $pdo->prepare($sql);
-                        $stmt->bindParam(":id", $varIdPersona);
-                        $stmt->execute();
-                        $persona = $stmt->fetch(PDO::FETCH_ASSOC);
-                    }
-                    $passwordHash = $persona['contrasena'];
+                    $passwordHash = $varPersonaActualizada['contrasena'];
                 }
 
-                $stmt = $pdo->prepare($sqlUpt);
-                $stmt->bindParam(":id_persona", $varIdPersona);
-                $stmt->bindParam(":nombre_completo", $varNombre);
-                $stmt->bindParam(":cedula", $varCedula);
-                $stmt->bindParam(":correo", $varEmail);
-                $stmt->bindParam(":contrasena", $passwordHash);
-                $stmt->bindParam(":fecha_nacimiento", $varFechaNacimiento);
-                $stmt->bindParam(":telefono", $varTelefono);
-                $stmt->bindParam(":genero", $varGenero);
-                $stmt->bindParam(":generos_fav", $varPreferencias);
-                $stmt->execute();
+                if (empty($varErrores)) {
+                    $stmt = $pdo->prepare($sqlUpt);
+                    $stmt->execute([
+                        ':id_persona' => $varIdPersona,
+                        ':nombre_completo' => $varNombre,
+                        ':cedula' => $varCedula,
+                        ':correo' => $varEmail,
+                        ':contrasena' => $passwordHash,
+                        ':fecha_nacimiento' => $varFechaNacimiento,
+                        ':telefono' => $varTelefono,
+                        ':genero' => $varGenero,
+                        ':generos_fav' => $varPreferencias
+                    ]);
 
-                // redirección
-                header("location: " . $_SERVER['PHP_SELF'] . "?msg=actualizado");
-                exit();
+                    // redirección
+                    header("Location: form.php?msg=actualizado");
+                    exit();
+                }
 
             } catch (PDOException $e) {
-                echo "Algo salio mal al Actualizar los datos. " . $e->getMessage();
+                error_log($e->getMessage());
+                $varErrores['general'] = 'No se pudo actualizar el registro. Inténtalo de nuevo.';
             }
         }
     }
 }
 // ----------- EDITAR -----------
-if (isset($_GET['editar'])) {
+if (isset($_GET['editar']) && $pdo instanceof PDO) {
     $idRecibido = $_GET['editar'];
     $idValidado = is_string($idRecibido) ? filter_var($idRecibido, FILTER_VALIDATE_INT) : false;
 
@@ -238,7 +257,7 @@ if (isset($_GET['editar'])) {
         $varErrores['editar'] = 'El id no es valido';
     } else {
         try {
-            $sql = "SELECT * FROM t_clientes_datospersonales WHERE id_persona = :id";
+            $sql = "SELECT id_persona, nombre_completo, cedula, correo, fecha_nacimiento, telefono, genero, generos_fav FROM t_clientes_datospersonales WHERE id_persona = :id";
             $stmt = $pdo->prepare($sql);
             $stmt->bindParam(':id', $idValidado); // enlazamos el parámetro
             $stmt->execute();
@@ -257,7 +276,12 @@ if (isset($_GET['editar'])) {
 }
 
 // ----------- ELIMINAR -----------
-if (isset($_POST['eliminar'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['eliminar'])) {
+    if (!FNC_VALIDAR_TOKEN_CSRF($_POST['token_csrf'] ?? null)) {
+        $varErrores['eliminar'] = 'La solicitud venció o no es válida. Recarga la página e inténtalo de nuevo.';
+    } elseif (!($pdo instanceof PDO)) {
+        $varErrores['eliminar'] = 'No se pudo eliminar el registro. Inténtalo más tarde.';
+    } else {
     $idRecibido = $_POST['eliminar'];
     $idValidado = is_string($idRecibido) ? filter_var($idRecibido, FILTER_VALIDATE_INT) : false;
     if ($idValidado === false || $idValidado <= 0) {
@@ -279,6 +303,7 @@ if (isset($_POST['eliminar'])) {
         }
 
     }
+    }
 }
 
 if (isset($persona['correo'])) {
@@ -288,7 +313,7 @@ if (isset($persona['correo'])) {
 }
 if (!empty($varErrores)) {
     foreach ($varErrores as $error) {
-        echo "<p>$error</p>";
+        echo '<p>' . htmlspecialchars($error, ENT_QUOTES, 'UTF-8') . '</p>';
     }
 }
 ?>
@@ -320,18 +345,19 @@ if (!empty($varErrores)) {
 
             <label for="nombre">Nombre Completo:
                 <input type="text" id="nombre" name="nombre"
-                    value="<?php echo isset($persona) ? htmlspecialchars($persona['nombre_completo']) : ''; ?>"
+                    value="<?= isset($persona) ? htmlspecialchars($persona['nombre_completo'], ENT_QUOTES, 'UTF-8') : '' ?>"
                     required>
                 <input type="hidden" name="id_persona"
-                    value="<?php echo isset($persona) ? $persona['id_persona'] : 0; ?>">
+                    value="<?= isset($persona) ? (int) $persona['id_persona'] : 0 ?>">
+                <input type="hidden" name="token_csrf" value="<?= htmlspecialchars($varTokenCsrf, ENT_QUOTES, 'UTF-8') ?>">
             </label>
             <label for="cedula">Cedula:
                 <input type="text" id="cedula" name="cedula"
-                    value="<?php echo isset($persona) ? htmlspecialchars($persona['cedula']) : ''; ?>"
+                    value="<?= isset($persona) ? htmlspecialchars($persona['cedula'], ENT_QUOTES, 'UTF-8') : '' ?>"
                     <?= isset($persona['cedula']) ? 'readonly' : '' ?> required>
             </label for="email">Correo Electrónico:
             <input type="email" id="email" name="email"
-                value="<?= isset($varEmail) ? htmlspecialchars($varEmail, ENT_QUOTES, 'utf-8') : '' ?>"
+                value="<?= isset($varEmail) ? htmlspecialchars($varEmail, ENT_QUOTES, 'UTF-8') : '' ?>"
                 <?= isset($persona['correo']) ? 'readonly' : '' ?> required>
 
             <p id="error-email"></p>
@@ -347,12 +373,12 @@ if (!empty($varErrores)) {
             </label>
             <label for="fechaNac">Fecha de nacimiento:
                 <input type="date" id="fechaNac" name="fechaNac"
-                    value="<?php echo isset($persona) ? htmlspecialchars($persona['fecha_nacimiento']) : ''; ?>"
+                    value="<?= isset($persona) ? htmlspecialchars($persona['fecha_nacimiento'], ENT_QUOTES, 'UTF-8') : '' ?>"
                     required>
             </label>
             <label for="telefono">Teléfono:
                 <input type="tel" id="telefono" name="telefono" maxlength="16" minlength="6"
-                    value="<?php echo isset($persona) ? htmlspecialchars($persona['telefono']) : ''; ?>" required>
+                    value="<?= isset($persona) ? htmlspecialchars($persona['telefono'], ENT_QUOTES, 'UTF-8') : '' ?>" required>
             </label>
             <fieldset>
                 <legend>Género</legend>
@@ -370,10 +396,10 @@ if (!empty($varErrores)) {
             <label for="preferencias">
                 Géneros favoritos:
                 <textarea name="preferencias" id="preferencias" maxlength="35"
-                    placeholder="Ej: Acción, Comedia, Drama."><?php echo isset($persona) ? htmlspecialchars($persona['generos_fav']) : ''; ?></textarea>
+                    placeholder="Ej: Acción, Comedia, Drama."><?= isset($persona) ? htmlspecialchars($persona['generos_fav'], ENT_QUOTES, 'UTF-8') : '' ?></textarea>
             </label>
             <label for="terminos">
-                <input type="checkbox" id="terminos" name="terminos" <?php if (isset($persona))
+                <input type="checkbox" id="terminos" name="terminos" value="aceptado" <?php if (isset($persona))
                     echo "checked" ?>
                         required>
                     Aceptar Terminos y Condiciones
@@ -400,22 +426,29 @@ if (!empty($varErrores)) {
             </tr>
 
             <?php
-            $sql = "SELECT * FROM t_clientes_datospersonales ORDER BY nombre_completo";
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute();
-            $PERSONAS = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $PERSONAS = [];
+            if ($pdo instanceof PDO) {
+                try {
+                    $stmt = $pdo->query("SELECT id_persona, nombre_completo, cedula, correo, fecha_nacimiento, telefono, genero, generos_fav FROM t_clientes_datospersonales ORDER BY nombre_completo");
+                    $PERSONAS = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                } catch (PDOException $e) {
+                    error_log($e->getMessage());
+                    echo '<tr><td colspan="9">No se pudo cargar la lista. Inténtalo más tarde.</td></tr>';
+                }
+            }
             foreach ($PERSONAS as $PERSONA) {
                 echo "<tr>";
-                echo "<td><a href='?editar=" . $PERSONA['id_persona'] . "'>Editar</a></td>";
-                echo "<td data-label='Nombre'>" . htmlspecialchars($PERSONA['nombre_completo']) . "</td>";
-                echo "<td data-label='Cedula'>" . htmlspecialchars($PERSONA['cedula']) . "</td>";
-                echo "<td data-label='Correo'>" . htmlspecialchars($PERSONA['correo']) . "</td>";
-                echo "<td data-label='Fecha de nacimiento'>" . date("Y-m-d", strtotime($PERSONA['fecha_nacimiento'])) . "</td>";
-                echo "<td data-label='Telefono'>" . htmlspecialchars($PERSONA['telefono']) . "</td>";
-                echo "<td data-label='Genero'>" . htmlspecialchars($PERSONA['genero']) . "</td>";
-                echo "<td data-label='Preferencias'>" . htmlspecialchars($PERSONA['generos_fav']) . "</td>";
+                echo "<td><a href='?editar=" . (int) $PERSONA['id_persona'] . "'>Editar</a></td>";
+                echo "<td data-label='Nombre'>" . htmlspecialchars($PERSONA['nombre_completo'], ENT_QUOTES, 'UTF-8') . "</td>";
+                echo "<td data-label='Cedula'>" . htmlspecialchars($PERSONA['cedula'], ENT_QUOTES, 'UTF-8') . "</td>";
+                echo "<td data-label='Correo'>" . htmlspecialchars($PERSONA['correo'], ENT_QUOTES, 'UTF-8') . "</td>";
+                echo "<td data-label='Fecha de nacimiento'>" . htmlspecialchars($PERSONA['fecha_nacimiento'], ENT_QUOTES, 'UTF-8') . "</td>";
+                echo "<td data-label='Telefono'>" . htmlspecialchars($PERSONA['telefono'], ENT_QUOTES, 'UTF-8') . "</td>";
+                echo "<td data-label='Genero'>" . htmlspecialchars($PERSONA['genero'], ENT_QUOTES, 'UTF-8') . "</td>";
+                echo "<td data-label='Preferencias'>" . htmlspecialchars($PERSONA['generos_fav'], ENT_QUOTES, 'UTF-8') . "</td>";
                 echo "<td>
                         <form method='POST' action='form.php' onsubmit=\"return confirm('Eliminar este registro?')\">
+                            <input type='hidden' name='token_csrf' value='" . htmlspecialchars($varTokenCsrf, ENT_QUOTES, 'UTF-8') . "'>
                             <input type='hidden' name='eliminar' value='" . (int) $PERSONA['id_persona'] . "'> 
                             <button type='submit'>Eliminar</button>
                         </form>
