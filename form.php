@@ -52,7 +52,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
     $varPreferencias = "";
     $varGenero = "";
     $varIdPersona = 0;
-    $varTerminos = "";
     $varPatronNombre = '/\A[\p{L}\p{M} \'-]{2,60}\z/u';
 
     if (!FNC_VALIDAR_TOKEN_CSRF($_POST['token_csrf'] ?? null)) {
@@ -144,9 +143,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
     } else {
         $varErrores['genero'] = 'Error seleccione un genero valido';
     }
-    if (isset($_POST['terminos']) && is_string($_POST['terminos']) && $_POST['terminos'] === 'aceptado') {
-        $varTerminos = $_POST['terminos'];
-    } else {
+    // Los términos se aceptan al registrar una cuenta, no al editarla.
+    if ($varIdPersona === 0 && (!isset($_POST['terminos']) || !is_string($_POST['terminos']) || $_POST['terminos'] !== 'aceptado')) {
         $varErrores['terminos'] = 'Debes aceptar los términos.';
     }
 
@@ -159,9 +157,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
     }
 
     // validación básica
-    if (strlen(trim($varNombre)) < 5 || strlen(trim($varCedula)) < 7 || $varEmail === '' || $varFechaNacimiento === '' || $varTelefono === '' || $varGenero === '' || $varTerminos !== 'aceptado') {
-        $varErrores['general'] = 'Revisa los campos obligatorios antes de guardar.';
-    }
+    // Cada campo ya tiene su propia validación y mensaje.
 
     if (empty($varErrores) && $pdo instanceof PDO) {
 
@@ -306,21 +302,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['eliminar'])) {
     }
 }
 
-if (isset($persona['correo'])) {
-    $varEmail = $persona['correo'];
-} elseif (isset($_GET['email-port']) && is_string($_GET['email-port'])) {
-    $varEmail = trim($_GET['email-port']);
-}
-if (!empty($varErrores)) {
-    foreach ($varErrores as $error) {
-        echo '<p>' . htmlspecialchars($error, ENT_QUOTES, 'UTF-8') . '</p>';
+// Conservamos los valores escritos si el servidor rechaza el formulario.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse']) && !empty($varErrores)) {
+    $persona = ['id_persona' => $varIdPersona];
+    foreach (['nombre' => 'nombre_completo', 'cedula' => 'cedula', 'email' => 'correo', 'fechaNac' => 'fecha_nacimiento', 'telefono' => 'telefono', 'genero' => 'genero', 'preferencias' => 'generos_fav'] as $campo => $columna) {
+        $persona[$columna] = isset($_POST[$campo]) && is_string($_POST[$campo]) ? $_POST[$campo] : '';
     }
 }
+$varTerminosMarcados = isset($_POST['terminos']) && $_POST['terminos'] === 'aceptado';
+$varEmail = $persona['correo'] ?? '';
 ?>
 
 
 <!DOCTYPE html>
-<html>
+<html lang="es">
 
 <head>
     <title>Netflix</title>
@@ -338,7 +333,19 @@ if (!empty($varErrores)) {
         </div>
     </header>
     <main>
-        <form action="" method="POST" <?= !isset($persona) ? 'hidden' : '';?>>
+        <?php
+        $varMensajes = ['creado' => 'Usuario registrado.', 'actualizado' => 'Datos actualizados.', 'eliminado' => 'Usuario eliminado.'];
+        $varMensaje = isset($_GET['msg']) && is_string($_GET['msg']) ? ($_GET['msg']) : '';
+        ?>
+        <?php if (isset($varMensajes[$varMensaje])): ?>
+            <p class="mensaje-exito" role="status"><?= htmlspecialchars($varMensajes[$varMensaje], ENT_QUOTES, 'UTF-8') ?></p>
+        <?php endif; ?>
+        <?php foreach (['general', 'editar', 'eliminar', 'id_persona'] as $campoError): ?>
+            <?php if (isset($varErrores[$campoError])): ?>
+                <p class="mensaje-error" role="alert"><?= htmlspecialchars($varErrores[$campoError], ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
+        <?php endforeach; ?>
+        <form id="form-edicion" action="" method="POST" <?= !isset($persona) ? 'hidden' : '';?>>
             <h1>
                 <?php echo isset($persona) ? "Actualizar Usuario" : "Formulario de Registro" ?>
             </h1>
@@ -346,41 +353,46 @@ if (!empty($varErrores)) {
             <label for="nombre">Nombre Completo:
                 <input type="text" id="nombre" name="nombre"
                     value="<?= isset($persona) ? htmlspecialchars($persona['nombre_completo'], ENT_QUOTES, 'UTF-8') : '' ?>"
-                    required>
+                    aria-describedby="error-nombre" required>
                 <input type="hidden" name="id_persona"
                     value="<?= isset($persona) ? (int) $persona['id_persona'] : 0 ?>">
                 <input type="hidden" name="token_csrf" value="<?= htmlspecialchars($varTokenCsrf, ENT_QUOTES, 'UTF-8') ?>">
             </label>
+            <p id="error-nombre" class="mensaje-error"><?= htmlspecialchars($varErrores['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
             <label for="cedula">Cedula:
                 <input type="text" id="cedula" name="cedula"
                     value="<?= isset($persona) ? htmlspecialchars($persona['cedula'], ENT_QUOTES, 'UTF-8') : '' ?>"
-                    <?= isset($persona['cedula']) ? 'readonly' : '' ?> required>
-            </label for="email">Correo Electrónico:
+                    aria-describedby="error-cedula" required>
+            </label>
+            <p id="error-cedula" class="mensaje-error"><?= htmlspecialchars($varErrores['cedula'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
+            <label for="email">Correo Electrónico:
             <input type="email" id="email" name="email"
                 value="<?= isset($varEmail) ? htmlspecialchars($varEmail, ENT_QUOTES, 'UTF-8') : '' ?>"
-                <?= isset($persona['correo']) ? 'readonly' : '' ?> required>
-
-            <p id="error-email"></p>
+                aria-describedby="error-email" required>
             </label>
+            <p id="error-email" class="mensaje-error"><?= htmlspecialchars($varErrores['email'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
             <label for="password">
                 Contraseña:
-                <input type="password" id="password" name="password">
+                <input type="password" id="password" name="password" aria-describedby="ayuda-password error-pass">
             </label>
+            <p id="ayuda-password">Deja ambos campos vacíos si no deseas cambiar la contraseña.</p>
             <label for="verified-password">
                 Confirmar contraseña:
-                <input type="password" id="verified-password" name="verified-password">
-                <p id="error-pass"></p>
+                <input type="password" id="verified-password" name="verified-password" aria-describedby="error-pass">
             </label>
+            <p id="error-pass" class="mensaje-error"><?= htmlspecialchars($varErrores['password'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
             <label for="fechaNac">Fecha de nacimiento:
                 <input type="date" id="fechaNac" name="fechaNac"
                     value="<?= isset($persona) ? htmlspecialchars($persona['fecha_nacimiento'], ENT_QUOTES, 'UTF-8') : '' ?>"
-                    required>
+                    aria-describedby="error-fecha" required>
             </label>
+            <p id="error-fecha" class="mensaje-error"><?= htmlspecialchars($varErrores['fechaNac'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
             <label for="telefono">Teléfono:
                 <input type="tel" id="telefono" name="telefono" maxlength="16" minlength="6"
-                    value="<?= isset($persona) ? htmlspecialchars($persona['telefono'], ENT_QUOTES, 'UTF-8') : '' ?>" required>
+                    value="<?= isset($persona) ? htmlspecialchars($persona['telefono'], ENT_QUOTES, 'UTF-8') : '' ?>" aria-describedby="error-telefono" required>
             </label>
-            <fieldset>
+            <p id="error-telefono" class="mensaje-error"><?= htmlspecialchars($varErrores['telefono'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
+            <fieldset aria-describedby="error-genero">
                 <legend>Género</legend>
                 <label for="generoM">
                     Masculino
@@ -393,17 +405,21 @@ if (!empty($varErrores)) {
                         echo "checked"; ?>>
                 </label>
             </fieldset>
+            <p id="error-genero" class="mensaje-error"><?= htmlspecialchars($varErrores['genero'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
             <label for="preferencias">
                 Géneros favoritos:
-                <textarea name="preferencias" id="preferencias" maxlength="35"
-                    placeholder="Ej: Acción, Comedia, Drama."><?= isset($persona) ? htmlspecialchars($persona['generos_fav'], ENT_QUOTES, 'UTF-8') : '' ?></textarea>
+                <textarea name="preferencias" id="preferencias" maxlength="35" aria-describedby="error-preferencias"
+                    placeholder="Ej: Acción, Comedia, Drama."><?= isset($persona) ? htmlspecialchars($persona['generos_fav'] ?? '', ENT_QUOTES, 'UTF-8') : '' ?></textarea>
             </label>
+            <p id="error-preferencias" class="mensaje-error"><?= htmlspecialchars($varErrores['preferencias'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
+            <?php if (!isset($persona) || (int) $persona['id_persona'] === 0): ?>
             <label for="terminos">
-                <input type="checkbox" id="terminos" name="terminos" value="aceptado" <?php if (isset($persona))
-                    echo "checked" ?>
+                <input type="checkbox" id="terminos" name="terminos" value="aceptado" aria-describedby="error-terminos" <?php if ($varTerminosMarcados) echo "checked" ?>
                         required>
                     Aceptar Terminos y Condiciones
                 </label>
+                <p id="error-terminos" class="mensaje-error"><?= htmlspecialchars($varErrores['terminos'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
 
                 <button type="submit" id="btnRegistrarse" name="btnRegistrarse">
                 <?php echo isset($persona) ? "Actualizar" : "Registrarse"; ?>
@@ -412,33 +428,75 @@ if (!empty($varErrores)) {
     </main>
 
     <div class="table-cont">
+        <?php
+        $varBuscar = isset($_GET['buscar']) && is_string($_GET['buscar']) ? trim($_GET['buscar']) : '';
+        $varPagina = isset($_GET['pagina']) && is_string($_GET['pagina']) ? filter_var($_GET['pagina'], FILTER_VALIDATE_INT) : 1;
+        if ($varPagina === false || $varPagina < 1) $varPagina = 1;
+        $varPorPagina = 5;
+        $varTotalPaginas = 1;
+        $varTotalRegistros = 0;
+        $varErrorLista = false;
+        ?>
+        <form action="form.php" method="GET" class="busqueda">
+            <label for="buscar">Buscar por nombre, cédula o correo:</label>
+            <input type="search" id="buscar" name="buscar" value="<?= htmlspecialchars($varBuscar, ENT_QUOTES, 'UTF-8') ?>">
+            <button type="submit">Buscar</button>
+            <a href="form.php">Mostrar todos</a>
+        </form>
         <table id="user-table" class="user-table">
+            <caption>Usuarios registrados</caption>
+            <thead>
             <tr>
-                <th>&nbsp;</th>
-                <th>Nombre Completo</th>
-                <th>Cedula</th>
-                <th>Correo Electrónico</th>
-                <th>Fecha de Nacimiento</th>
-                <th>Telefono</th>
-                <th>Genero</th>
-                <th>Preferencias</th>
-                <th>&nbsp;</th>
+                <th scope="col">Editar</th>
+                <th scope="col">Nombre Completo</th>
+                <th scope="col">Cedula</th>
+                <th scope="col">Correo Electrónico</th>
+                <th scope="col">Fecha de Nacimiento</th>
+                <th scope="col">Telefono</th>
+                <th scope="col">Genero</th>
+                <th scope="col">Preferencias</th>
+                <th scope="col">Eliminar</th>
             </tr>
+            </thead>
+            <tbody>
 
             <?php
             $PERSONAS = [];
             if ($pdo instanceof PDO) {
                 try {
-                    $stmt = $pdo->query("SELECT id_persona, nombre_completo, cedula, correo, fecha_nacimiento, telefono, genero, generos_fav FROM t_clientes_datospersonales ORDER BY nombre_completo");
+                    // Primero contamos las coincidencias para calcular las páginas.
+                    $varTextoBusqueda = '%' . $varBuscar . '%';
+                    $varFiltro = " WHERE nombre_completo LIKE :nombre OR cedula LIKE :cedula OR correo LIKE :correo";
+                    $stmt = $pdo->prepare("SELECT COUNT(*) FROM t_clientes_datospersonales" . $varFiltro);
+                    $stmt->execute([':nombre' => $varTextoBusqueda, ':cedula' => $varTextoBusqueda, ':correo' => $varTextoBusqueda]);
+                    $varTotalRegistros = (int) $stmt->fetchColumn();
+                    $varTotalPaginas = max(1, (int) ceil($varTotalRegistros / $varPorPagina));
+                    if ($varPagina > $varTotalPaginas) $varPagina = $varTotalPaginas;
+                    $varInicio = ($varPagina - 1) * $varPorPagina;
+
+                    $stmt = $pdo->prepare("SELECT id_persona, nombre_completo, cedula, correo, fecha_nacimiento, telefono, genero, generos_fav FROM t_clientes_datospersonales" . $varFiltro . " ORDER BY nombre_completo, id_persona LIMIT :inicio, :cantidad");
+                    $stmt->bindValue(':nombre', $varTextoBusqueda);
+                    $stmt->bindValue(':cedula', $varTextoBusqueda);
+                    $stmt->bindValue(':correo', $varTextoBusqueda);
+                    $stmt->bindValue(':inicio', $varInicio, PDO::PARAM_INT);
+                    $stmt->bindValue(':cantidad', $varPorPagina, PDO::PARAM_INT);
+                    $stmt->execute();
                     $PERSONAS = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 } catch (PDOException $e) {
                     error_log($e->getMessage());
+                    $varErrorLista = true;
                     echo '<tr><td colspan="9">No se pudo cargar la lista. Inténtalo más tarde.</td></tr>';
                 }
+            } else {
+                $varErrorLista = true;
+                echo '<tr><td colspan="9">No se pudo cargar la lista. Inténtalo más tarde.</td></tr>';
+            }
+            if (!$varErrorLista && $varTotalRegistros === 0) {
+                echo '<tr><td colspan="9">No se encontraron usuarios.</td></tr>';
             }
             foreach ($PERSONAS as $PERSONA) {
                 echo "<tr>";
-                echo "<td><a href='?editar=" . (int) $PERSONA['id_persona'] . "'>Editar</a></td>";
+                echo "<td data-label='Editar'><a aria-label='Editar a " . htmlspecialchars($PERSONA['nombre_completo'], ENT_QUOTES, 'UTF-8') . "' href='?editar=" . (int) $PERSONA['id_persona'] . "'>Editar</a></td>";
                 echo "<td data-label='Nombre'>" . htmlspecialchars($PERSONA['nombre_completo'], ENT_QUOTES, 'UTF-8') . "</td>";
                 echo "<td data-label='Cedula'>" . htmlspecialchars($PERSONA['cedula'], ENT_QUOTES, 'UTF-8') . "</td>";
                 echo "<td data-label='Correo'>" . htmlspecialchars($PERSONA['correo'], ENT_QUOTES, 'UTF-8') . "</td>";
@@ -446,20 +504,31 @@ if (!empty($varErrores)) {
                 echo "<td data-label='Telefono'>" . htmlspecialchars($PERSONA['telefono'], ENT_QUOTES, 'UTF-8') . "</td>";
                 echo "<td data-label='Genero'>" . htmlspecialchars($PERSONA['genero'], ENT_QUOTES, 'UTF-8') . "</td>";
                 echo "<td data-label='Preferencias'>" . htmlspecialchars($PERSONA['generos_fav'], ENT_QUOTES, 'UTF-8') . "</td>";
-                echo "<td>
+                echo "<td data-label='Eliminar'>
                         <form method='POST' action='form.php' onsubmit=\"return confirm('Eliminar este registro?')\">
                             <input type='hidden' name='token_csrf' value='" . htmlspecialchars($varTokenCsrf, ENT_QUOTES, 'UTF-8') . "'>
                             <input type='hidden' name='eliminar' value='" . (int) $PERSONA['id_persona'] . "'> 
-                            <button type='submit'>Eliminar</button>
+                            <button type='submit' aria-label='Eliminar a " . htmlspecialchars($PERSONA['nombre_completo'], ENT_QUOTES, 'UTF-8') . "'>Eliminar</button>
                         </form>
                     </td>";
-                //echo "<td><a href='#' onclick='FNC_CONFIRMAR_ELIMINAR(" . $PERSONA['id_persona'] . ")' >Eliminar</a></td>";
                 echo "</tr>";
             }
             ?>
 
 
+            </tbody>
         </table>
+        <?php if (!$varErrorLista && $varTotalRegistros > 0): ?>
+            <nav class="paginacion" aria-label="Páginas de usuarios">
+                <?php if ($varPagina > 1): ?>
+                    <a href="?buscar=<?= urlencode($varBuscar) ?>&amp;pagina=<?= $varPagina - 1 ?>">Anterior</a>
+                <?php endif; ?>
+                <span>Página <?= $varPagina ?> de <?= $varTotalPaginas ?></span>
+                <?php if ($varPagina < $varTotalPaginas): ?>
+                    <a href="?buscar=<?= urlencode($varBuscar) ?>&amp;pagina=<?= $varPagina + 1 ?>">Siguiente</a>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
     </div>
 
     <footer>
@@ -485,26 +554,7 @@ if (!empty($varErrores)) {
 
         <p class="Fcopy">© 2026 Netflix Clone</p>
     </footer>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <!-- libreria para poner alerta bonitas que alert()  -->
     <script src="./js/script.js"></script>
-    <script>
-        <?php if (isset($_GET['msg'])) { ?>
-
-            <?php if ($_GET['msg'] == "creado") { ?>
-                Swal.fire("Listo", "Usuario registrado", "success");
-            <?php } ?>
-
-            <?php if ($_GET['msg'] == "actualizado") { ?>
-                Swal.fire("Listo", "Datos actualizados", "success");
-            <?php } ?>
-
-            <?php if ($_GET['msg'] == "eliminado") { ?>
-                Swal.fire("Eliminado", "Usuario eliminado", "warning");
-            <?php } ?>
-
-        <?php } ?>
-    </script>
 </body>
 
 

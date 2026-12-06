@@ -1,5 +1,7 @@
 <?php
-session_start();
+require_once __DIR__ . '/seguridad.php';
+FNC_INICIAR_SESION();
+$varTokenCsrf = FNC_OBTENER_TOKEN_CSRF();
 
 
 $prefillEmail = '';
@@ -88,6 +90,7 @@ if ($varUsuarioAutenticado !== null){
                 <div id="status-banner" class="status-banner" role="status" hidden></div>
 
                 <form id="auth-form" class="auth-form" action="./login.php" method="POST" novalidate>
+                    <input type="hidden" name="token_csrf" value="<?= htmlspecialchars($varTokenCsrf, ENT_QUOTES, 'UTF-8') ?>">
                     <div id="register-fields" class="register-fields" hidden>
                         <div class="form-grid">
                             <div class="input-group">

@@ -203,6 +203,15 @@ footer p:last-child{
 form[hidden]{
     display: none !important;
 }
+.mensaje-error { color: #ff9292; }
+.mensaje-exito { color: #a8efad; }
+input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+}
+.table-cont form { padding: 12px; margin: 0; }
+.paginacion { display: flex; justify-content: center; gap: 20px; padding: 20px; }
+.paginacion a, .busqueda a { color: #fff; }
 @media(max-width: 480px){
     header h2{
         font-size: 26px;

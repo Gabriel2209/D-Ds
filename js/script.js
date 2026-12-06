@@ -29,6 +29,7 @@ const VAR_OPCIONES_GENEROS = Array.from(
 function FNC_LIMPIAR_ERROR(VAR_ID_CAMPO) {
   const VAR_CAMPO = document.getElementById(VAR_ID_CAMPO);
   if (!VAR_CAMPO) return;
+  VAR_CAMPO.setAttribute("aria-invalid", "false");
 
   const VAR_CONTENEDOR = VAR_CAMPO.closest(
     ".input-group, .gender-group, .fieldset-group, .terms-group"
@@ -50,6 +51,7 @@ function FNC_LIMPIAR_ERROR(VAR_ID_CAMPO) {
 function FNC_MOSTRAR_ERROR_CAMPO(VAR_ID_CAMPO, VAR_TEXTO_ERROR) {
   const VAR_CAMPO = document.getElementById(VAR_ID_CAMPO);
   if (!VAR_CAMPO) return null;
+  VAR_CAMPO.setAttribute("aria-invalid", "true");
 
   const VAR_CONTENEDOR = VAR_CAMPO.closest(
     ".input-group, .gender-group, .fieldset-group, .terms-group"
@@ -266,6 +268,8 @@ function FNC_VALIDAR_REGISTRO() {
         "password",
         "La contraseña es obligatoria."
       );
+    } else if (Array.from(VAR_CAMPO_CONTRASENA.value).length < 8 || Array.from(VAR_CAMPO_CONTRASENA.value).length > 128) {
+      FNC_MARCAR_CAMPO_INVALIDO("password", "La contraseña debe tener entre 8 y 128 caracteres.");
     } else if (
       VAR_CAMPO_CONFIRMACION_CONTRASENA &&
       VAR_CAMPO_CONTRASENA.value !== VAR_CAMPO_CONFIRMACION_CONTRASENA.value
@@ -314,7 +318,7 @@ function FNC_CAMBIAR_MODO_AUTENTICACION(VAR_NUEVO_MODO) {
       ? "./registro.php"
       : "./login.php";
   }
-  FNC_LIMPIAR_TODOS_LOS_ERRORES();
+  if (!document.querySelector(".registro-page")) FNC_LIMPIAR_TODOS_LOS_ERRORES();
   if (VAR_TARJETA_AUTENTICACION) {
     VAR_TARJETA_AUTENTICACION.classList.toggle(
       "auth-card--register",
@@ -492,8 +496,9 @@ window.addEventListener("load", function FNC_CONFIGURAR_PANTALLA_CARGADA() {
     FNC_CAMBIAR_MODO_AUTENTICACION("login");
   }
 
-  if (!VAR_CAMPO_PREFERENCIAS || VAR_CAMPO_PREFERENCIAS.value) return;
-  FNC_UNIR_GENEROS_SELECCIONADOS();
+  if (VAR_CAMPO_PREFERENCIAS && !VAR_CAMPO_PREFERENCIAS.value) {
+    FNC_UNIR_GENEROS_SELECCIONADOS();
+  }
 
   if (!document.querySelector(".registro-page")) return;
   const VAR_ERROR_SERVIDOR = Array.from(
@@ -651,6 +656,19 @@ document.addEventListener(
     document.addEventListener(
       "keydown",
       function FNC_CERRAR_MODAL_CON_ESCAPE(VAR_EVENTO) {
+        // Mantenemos el foco dentro del cuadro mientras esté abierto.
+        if (VAR_EVENTO.key === "Tab" && VAR_MODAL_EDICION && !VAR_MODAL_EDICION.hidden) {
+          const VAR_CONTROLES = VAR_MODAL_EDICION.querySelectorAll('button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), a[href]');
+          const VAR_PRIMERO = VAR_CONTROLES[0];
+          const VAR_ULTIMO = VAR_CONTROLES[VAR_CONTROLES.length - 1];
+          if (VAR_EVENTO.shiftKey && document.activeElement === VAR_PRIMERO) {
+            VAR_EVENTO.preventDefault();
+            VAR_ULTIMO.focus();
+          } else if (!VAR_EVENTO.shiftKey && document.activeElement === VAR_ULTIMO) {
+            VAR_EVENTO.preventDefault();
+            VAR_PRIMERO.focus();
+          }
+        }
         if (
           VAR_EVENTO.key === "Escape" &&
           VAR_MODAL_EDICION &&
@@ -681,3 +699,69 @@ document.addEventListener(
     
   }
 );
+
+// Asociamos cada mensaje con su campo para lectores de pantalla.
+document.querySelectorAll("[data-error-for]").forEach(function (varMensaje) {
+  let varId = varMensaje.getAttribute("data-error-for");
+  let varCampo = document.getElementById(varId);
+  if (varCampo) {
+    if (!varMensaje.id) varMensaje.id = "error-" + varId;
+    varCampo.setAttribute("aria-describedby", varMensaje.id);
+  }
+});
+
+// Avisamos al cambiar cualquiera de las contraseñas del registro.
+function FNC_VALIDAR_CONTRASENAS_EN_VIVO() {
+  if (!VAR_CAMPO_CONTRASENA || !VAR_CAMPO_CONFIRMACION_CONTRASENA || VAR_ESTADO_MODO.modo !== "register") return;
+  if (VAR_CAMPO_CONFIRMACION_CONTRASENA.value === "" || VAR_CAMPO_CONTRASENA.value === VAR_CAMPO_CONFIRMACION_CONTRASENA.value) {
+    FNC_LIMPIAR_ERROR("verified-password");
+  } else {
+    FNC_MOSTRAR_ERROR_CAMPO("verified-password", "Las contraseñas no coinciden.");
+  }
+}
+if (VAR_FORMULARIO_AUTENTICACION && VAR_CAMPO_CONTRASENA && VAR_CAMPO_CONFIRMACION_CONTRASENA) {
+  VAR_CAMPO_CONTRASENA.addEventListener("input", FNC_VALIDAR_CONTRASENAS_EN_VIVO);
+  VAR_CAMPO_CONFIRMACION_CONTRASENA.addEventListener("input", FNC_VALIDAR_CONTRASENAS_EN_VIVO);
+}
+
+// El CRUD anterior utiliza las mismas reglas al cargar y al escribir.
+const VAR_FORMULARIO_EDICION = document.getElementById("form-edicion");
+if (VAR_FORMULARIO_EDICION && !VAR_FORMULARIO_EDICION.hidden) {
+  let varNombre = document.getElementById("nombre");
+  let varCedula = document.getElementById("cedula");
+  let varEmail = document.getElementById("email");
+  let varTelefono = document.getElementById("telefono");
+  let varPassword = document.getElementById("password");
+  let varConfirmacion = document.getElementById("verified-password");
+  let varBoton = document.getElementById("btnRegistrarse");
+
+  function FNC_VALIDAR_EDICION(varMostrarErrores) {
+    let varReglas = [
+      [varNombre, "error-nombre", /^[\p{L}\p{M} '-]{2,60}$/u.test(varNombre.value.trim()), "Ingresa un nombre válido."],
+      [varCedula, "error-cedula", /^(PE|E|N|[23456789](?:AV|PI)?|1[0123]?(?:AV|PI)?)-(\d{1,4})-(\d{1,6})$/i.test(varCedula.value.trim()), "Ingresa una cédula válida."],
+      [varEmail, "error-email", varEmail.validity.valid && varEmail.value.trim() !== "", "Ingresa un correo válido."],
+      [varTelefono, "error-telefono", /^\+?[0-9]{6,15}$/.test(varTelefono.value.trim()), "Ingresa un teléfono válido."]
+    ];
+    let varPasswordValida = (!varPassword.value && !varConfirmacion.value) ||
+      (varPassword.value === varConfirmacion.value && Array.from(varPassword.value).length >= 8 && Array.from(varPassword.value).length <= 128);
+    let varFormularioValido = varPasswordValida;
+    varReglas.forEach(function (varRegla) {
+      if (!varRegla[2]) varFormularioValido = false;
+      if (varMostrarErrores) {
+        document.getElementById(varRegla[1]).textContent = varRegla[2] ? "" : varRegla[3];
+        varRegla[0].setAttribute("aria-invalid", String(!varRegla[2]));
+      }
+    });
+    if (varMostrarErrores) {
+      document.getElementById("error-pass").textContent = varPasswordValida ? "" : "Las contraseñas deben coincidir y tener entre 8 y 128 caracteres.";
+      varPassword.setAttribute("aria-invalid", String(!varPasswordValida));
+      varConfirmacion.setAttribute("aria-invalid", String(!varPasswordValida));
+    }
+    varBoton.disabled = !varFormularioValido;
+  }
+
+  FNC_VALIDAR_EDICION(false);
+  [varNombre, varCedula, varEmail, varTelefono, varPassword, varConfirmacion].forEach(function (varCampo) {
+    varCampo.addEventListener("input", function () { FNC_VALIDAR_EDICION(true); });
+  });
+}

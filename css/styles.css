@@ -106,6 +106,10 @@ input[type="email"] {
     box-shadow: 0 0 15px rgba(229, 9, 20, 0.25);
 }
 
+input:focus-visible, button:focus-visible, a:focus-visible, select:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+}
 input:focus {
     outline: none;
     background-color: #444;
@@ -379,6 +383,16 @@ body.auth-page {
 .input-group select:focus {
     border-bottom-color: #e87c03;
     background: #454545;
+}
+
+/* Indicador visible al recorrer los campos con el teclado. */
+.input-group input:focus-visible,
+.input-group textarea:focus-visible,
+.input-group select:focus-visible,
+.admin-form__grupo input:focus-visible,
+.admin-form__grupo select:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
 }
 
 .input-group label {

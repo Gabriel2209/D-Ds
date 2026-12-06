@@ -246,7 +246,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
                                     required>
                                 <label for="nombre">Nombre completo</label>
                                 <span
-                                    class="input-error"><?= isset($varErrores['nombre']) ? htmlspecialchars($varErrores['nombre'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                                    class="input-error" id="error-nombre" data-error-for="nombre"><?= isset($varErrores['nombre']) ? htmlspecialchars($varErrores['nombre'], ENT_QUOTES, 'UTF-8') : '' ?></span>
                             </div>
 
                             <div class="input-group">
@@ -255,7 +255,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
                                     required>
                                 <label for="cedula">Cédula</label>
                                 <span
-                                    class="input-error"><?= isset($varErrores['cedula']) ? htmlspecialchars($varErrores['cedula'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                                    class="input-error" id="error-cedula" data-error-for="cedula"><?= isset($varErrores['cedula']) ? htmlspecialchars($varErrores['cedula'], ENT_QUOTES, 'UTF-8') : '' ?></span>
                             </div>
                         </div>
 
@@ -266,7 +266,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
                                     autocomplete="bday" required>
                                 <label for="fechaNac" class="label--pinned">Fecha de nacimiento</label>
                                 <span
-                                    class="input-error"><?= isset($varErrores['fechaNac']) ? htmlspecialchars($varErrores['fechaNac'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                                    class="input-error" id="error-fechaNac" data-error-for="fechaNac"><?= isset($varErrores['fechaNac']) ? htmlspecialchars($varErrores['fechaNac'], ENT_QUOTES, 'UTF-8') : '' ?></span>
                             </div>
 
                             <fieldset id="genero" class="gender-group" tabindex="-1">
@@ -295,7 +295,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
                                     autocomplete="tel" maxlength="16" minlength="6" required>
                                 <label for="telefono">Teléfono</label>
                                 <span
-                                    class="input-error"><?= isset($varErrores['telefono']) ? htmlspecialchars($varErrores['telefono'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                                    class="input-error" id="error-telefono" data-error-for="telefono"><?= isset($varErrores['telefono']) ? htmlspecialchars($varErrores['telefono'], ENT_QUOTES, 'UTF-8') : '' ?></span>
                             </div>
                         </div>
 
@@ -325,7 +325,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
                             required>
                         <label for="email">Correo electrónico</label>
                         <span
-                            class="input-error"><?= isset($varErrores['email']) ? htmlspecialchars($varErrores['email'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                            class="input-error" id="error-email" data-error-for="email"><?= isset($varErrores['email']) ? htmlspecialchars($varErrores['email'], ENT_QUOTES, 'UTF-8') : '' ?></span>
                     </div>
 
                     <div class="input-group">
@@ -335,7 +335,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
                         <button type="button" id="toggle-password" class="password-toggle"
                             aria-label="Mostrar contraseña" aria-controls="password">Mostrar</button>
                         <span
-                            class="input-error"><?= isset($varErrores['password']) ? htmlspecialchars($varErrores['password'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                            class="input-error" id="error-password" data-error-for="password"><?= isset($varErrores['password']) ? htmlspecialchars($varErrores['password'], ENT_QUOTES, 'UTF-8') : '' ?></span>
                     </div>
 
                     <div class="register-tail">
@@ -346,16 +346,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnRegistrarse'])) {
                             <button type="button" id="toggle-verified-password" class="password-toggle"
                                 aria-label="Mostrar contraseña de verificación"
                                 aria-controls="verified-password">Mostrar</button>
-                            <span class="input-error" data-error-for="verified-password"></span>
+                            <span class="input-error" id="error-verified-password" data-error-for="verified-password"></span>
                         </div>
 
                         <div id="terms-group" class="terms-group">
                             <label class="checkbox-label" for="terminos">
-                                <input type="checkbox" id="terminos" name="terminos" value="aceptado" required>
+                                <input type="checkbox" id="terminos" name="terminos" value="aceptado" <?= isset($_POST['terminos']) && $_POST['terminos'] === 'aceptado' ? 'checked' : '' ?> required>
                                 <span>Acepto los términos y condiciones y la política de privacidad.</span>
                             </label>
                             <span
-                                class="terms-error"><?= isset($varErrores['terminos']) ? htmlspecialchars($varErrores['terminos'], ENT_QUOTES, 'UTF-8') : '' ?></span>
+                                class="terms-error" id="error-terminos" data-error-for="terminos"><?= isset($varErrores['terminos']) ? htmlspecialchars($varErrores['terminos'], ENT_QUOTES, 'UTF-8') : '' ?></span>
                         </div>
                     </div>
 
