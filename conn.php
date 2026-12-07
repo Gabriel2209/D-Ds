@@ -1,5 +1,4 @@
 <?php
-
 class Conn extends PDO
 {
     private $hostDB = "127.0.0.1";

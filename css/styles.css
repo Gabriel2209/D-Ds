@@ -43,6 +43,7 @@ header img {
 }
 
 .btn-registrarse {
+    display: inline-block;
     background-color: #e50914;
     color: white;
     border: none;
@@ -51,6 +52,7 @@ header img {
     font-weight: bold;
     border-radius: 4px;
     cursor: pointer;
+    text-decoration: none;
 }
 
 .btn-registrarse:hover {
@@ -906,6 +908,22 @@ body.admin-dashboard {
     font-size: 0.9rem;
 }
 
+.admin-busqueda {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-limpiar-busqueda {
+    color: var(--VAR_COLOR_ADMIN_SECUNDARIO);
+    font-size: 0.82rem;
+    text-decoration: none;
+}
+
+.admin-limpiar-busqueda:hover {
+    color: #fff;
+}
+
 .admin-principal {
     width: 100%;
     max-width: 1400px;
@@ -961,6 +979,36 @@ body.admin-dashboard {
 
 .admin-tabla__acciones {
     text-align: right;
+    white-space: nowrap;
+}
+
+.admin-tabla__acciones form {
+    display: inline-block;
+    margin-left: 8px;
+}
+
+.admin-paginacion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 20px;
+    color: var(--VAR_COLOR_ADMIN_SECUNDARIO);
+    font-size: 0.85rem;
+}
+
+.admin-paginacion nav {
+    display: flex;
+    gap: 12px;
+}
+
+.admin-paginacion a {
+    color: #fff;
+    text-decoration: none;
+}
+
+.admin-paginacion a:hover {
+    color: var(--VAR_COLOR_ADMIN_ROJO);
 }
 
 .admin-vacio {
@@ -1001,6 +1049,12 @@ body.admin-dashboard {
     color: #fff;
 }
 
+.admin-boton--peligro {
+    border: 1px solid var(--VAR_COLOR_ADMIN_ROJO);
+    background: var(--VAR_COLOR_ADMIN_ROJO);
+    color: #fff;
+}
+
 .admin-modal {
     position: fixed;
     inset: 0;
@@ -1018,7 +1072,9 @@ body.admin-dashboard {
 
 .admin-modal__caja {
     width: 100%;
-    max-width: 440px;
+    max-width: 560px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
     padding: 24px;
     border: 1px solid var(--VAR_COLOR_ADMIN_BORDE);
     border-radius: 14px;
@@ -1061,7 +1117,8 @@ body.admin-dashboard {
 }
 
 .admin-form__grupo input,
-.admin-form__grupo select {
+.admin-form__grupo select,
+.admin-form__grupo textarea {
     width: 100%;
     padding: 10px 12px;
     border: 1px solid var(--VAR_COLOR_ADMIN_BORDE);
@@ -1071,9 +1128,39 @@ body.admin-dashboard {
     color: #fff;
 }
 
+.admin-form__grupo textarea {
+    min-height: 76px;
+    resize: vertical;
+    font: inherit;
+}
+
+.admin-form__grupo small {
+    color: var(--VAR_COLOR_ADMIN_APAGADO);
+    font-size: 0.78rem;
+}
+
+.admin-error {
+    color: #ff7b82;
+    font-size: 0.8rem;
+}
+
 .admin-form__grupo input:focus,
-.admin-form__grupo select:focus {
+.admin-form__grupo select:focus,
+.admin-form__grupo textarea:focus {
     border-color: var(--VAR_COLOR_ADMIN_ROJO);
+}
+
+.admin-form__grupo .admin-campo--invalido,
+.admin-terminos .admin-campo--invalido {
+    border-color: #ff4d5a;
+    box-shadow: 0 0 0 2px rgba(255, 77, 90, 0.2);
+}
+
+.admin-form__grupo .admin-campo--invalido:focus,
+.admin-terminos .admin-campo--invalido:focus {
+    border-color: #ff4d5a;
+    outline: 2px solid rgba(255, 77, 90, 0.45);
+    outline-offset: 1px;
 }
 
 .admin-modal__acciones {
@@ -1094,7 +1181,167 @@ body.admin-dashboard {
     color: #8be0ad;
 }
 
+.admin-notificacion--error {
+    border-color: var(--VAR_COLOR_ADMIN_ROJO);
+    background: rgba(229, 9, 20, 0.12);
+    color: #ff9ca1;
+}
+body.user-panel{
+    --bg-main: #141414;
+    --bg-card: #1f1f1f;
+    --netflix-red: #e50914;
+    --text-primary: #ffffff;
+    --text-secondary: #b3b3b3;
+}
+.user-panel{
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+}
+.header-main{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+}
+.user-navbar{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 4%;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.9) 10%, transparent);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+.user-cerrar-sesion {
+    display: inline-block;
+    padding: 9px 18px;
+    border: 1px solid #222222;
+    background: #a3a3a3;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #111;
+    text-decoration: none;
+}
+.user-search-box input{
+    background-color: rgba(0, 0, 0, 0.75);
+    border: 1px solid #333;
+    color: var(--text-primary);
+    padding: 8px 15px;
+    border-radius: 4px;
+    outline: none;
+    transition: 0.3s;
+}
+.user-search-box input:focus{
+    border-color: var(--netflix-red);
+}
+.user-main-container{
+    padding: 20px 4% 50px;
+}
+main .section-title{
+    font-size: 1.4rem;
+    margin-bottom: 20px;
+    font-weight: 600;
+}
+.status-msg{
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+}
+.movies-grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    gap: 18px;
+}
+.movie-card{
+    background-color: var(--bg-card);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    display: flex;
+    flex-direction: column;
+}
+.movie-card:hover{
+    transform: scale(1.06);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
+    z-index: 10;
+}
+.movie-wrapper{
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    background-color: #252525;
+    overflow: hidden;
+}
+.movie-poster{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+}
+.movie-info{
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    flex-grow: 1;
+}
+.movie-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.movie-desc {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    line-clamp: 3;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.movie-meta{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+.movie-rating {
+    color: #46d369;
+    font-weight: bold;
+}
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 @media (max-width: 768px) {
+    .header-main {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .header-main .section-title {
+        margin-bottom: 0;
+    }
+
+    .user-search-box,
+    .user-search-box input {
+        width: 100%;
+    }
+
     .admin-sidebar {
         width: 76px;
     }

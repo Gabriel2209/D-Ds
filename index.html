@@ -14,7 +14,7 @@
             <a href="index.html">
                 <img src="./utilidades/img/logo_netflix.png" alt="netflix">
             </a>
-            <button onclick="location.href='./login.php?mode=register'" class="btn-registrarse">Registrarse</button>
+            <a href="./login.php?mode=register" class="btn-registrarse">Registrarse</a>
         </nav>
 
     </header>
@@ -27,7 +27,7 @@
                 </p>
 
                 <form action="./login.php" method="get" id="hero-form" class="hero-form">
-                    <label for="email-form">Correo electrónico</label>
+                    <label class="visually-hidden" for="email-form">Correo electrónico</label>
                     <input type="email" id="email-form" name="email" placeholder="Email" required>
                     <button type="submit" class="btn-hero">Comenzar >
                     </button>

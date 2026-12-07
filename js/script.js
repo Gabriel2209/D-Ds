@@ -25,6 +25,16 @@ const VAR_OPCIONES_GENEROS = Array.from(
   document.querySelectorAll('input[name="genre-option"]')
 );
 
+document
+  .querySelectorAll("form[data-confirm-delete]")
+  .forEach(function FNC_VINCULAR_CONFIRMACION_ELIMINAR(VAR_FORMULARIO) {
+    VAR_FORMULARIO.addEventListener("submit", function FNC_CONFIRMAR_ENVIO(VAR_EVENTO) {
+      if (!window.confirm(VAR_FORMULARIO.dataset.confirmDelete)) {
+        VAR_EVENTO.preventDefault();
+      }
+    });
+  });
+
 // Limpia el error visual asociado al campo indicado.
 function FNC_LIMPIAR_ERROR(VAR_ID_CAMPO) {
   const VAR_CAMPO = document.getElementById(VAR_ID_CAMPO);
@@ -254,7 +264,10 @@ function FNC_VALIDAR_REGISTRO() {
 
   if (VAR_CAMPO_CORREO) {
     const VAR_CORREO = VAR_CAMPO_CORREO.value.trim();
-    if (!VAR_CORREO || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(VAR_CORREO)) {
+    const VAR_VALIDAR_CORREO = document.createElement("input");
+    VAR_VALIDAR_CORREO.type = "email";
+    VAR_VALIDAR_CORREO.value = VAR_CORREO;
+    if (!VAR_CORREO || !VAR_VALIDAR_CORREO.validity.valid) {
       FNC_MARCAR_CAMPO_INVALIDO(
         "email",
         "El correo no tiene un formato válido."
@@ -521,30 +534,6 @@ window.addEventListener("load", function FNC_CONFIGURAR_PANTALLA_CARGADA() {
   if (VAR_CAMPO_ERROR) VAR_CAMPO_ERROR.focus();
 });
 
-// Confirma la eliminación usada por las vistas administrativas.
-function FNC_CONFIRMAR_ELIMINAR(VAR_IDENTIFICADOR) {
-  if (typeof Swal !== "undefined") {
-    Swal.fire({
-      title: "¿Eliminar?",
-      text: "No se puede deshacer",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Sí",
-      cancelButtonText: "No",
-    }).then(function FNC_PROCESAR_CONFIRMACION(VAR_RESULTADO) {
-      if (VAR_RESULTADO.isConfirmed) {
-        window.location =
-          `?eliminar=${encodeURIComponent(VAR_IDENTIFICADOR)}`;
-      }
-    });
-  } else if (
-    window.confirm("¿Eliminar? No se puede deshacer.")
-  ) {
-    window.location =
-      `?eliminar=${encodeURIComponent(VAR_IDENTIFICADOR)}`;
-  }
-}
-
 // Inicializa únicamente los controles visuales del panel administrativo.
 document.addEventListener(
   "DOMContentLoaded",
@@ -584,16 +573,64 @@ document.addEventListener(
       "adminCancelEditModal"
     );
     const VAR_FORMULARIO_EDICION = document.getElementById("adminEditForm");
+    const VAR_BOTON_CREAR_USUARIO = document.getElementById("adminCreateUserButton");
+    const VAR_GRUPO_ROL_ADMIN = document.getElementById("adminRoleGroup");
+    const VAR_GRUPO_TERMINOS_ADMIN = document.getElementById("adminTermsGroup");
+    const VAR_CASILLA_TERMINOS_ADMIN = document.getElementById("adminTermsAccepted");
+    const VAR_BOTON_GUARDAR_CAMBIOS = document.getElementById("adminUpdateUserButton");
+    const VAR_BOTON_GUARDAR_NUEVO = document.getElementById("adminSaveNewUserButton");
+    const VAR_TITULO_MODAL_ADMIN = document.getElementById("adminEditModalTitle");
+    const VAR_CAMPO_ID_ADMIN = document.getElementById("adminEditId");
+    const VAR_CAMPO_ROL_ADMIN = document.getElementById("adminEditRole");
     let VAR_ELEMENTO_QUE_ABRIO_MODAL = null;
+    function FNC_CONFIGURAR_MODO_MODAL_ADMIN(VAR_MODO_CREACION) {
+      if (!VAR_MODAL_EDICION) return;
+      VAR_MODAL_EDICION.dataset.modo = VAR_MODO_CREACION ? "crear" : "editar";
+      if (VAR_TITULO_MODAL_ADMIN) {
+        VAR_TITULO_MODAL_ADMIN.textContent = VAR_MODO_CREACION
+          ? "Crear cuenta de usuario"
+          : "Editar datos del usuario";
+      }
+      if (VAR_GRUPO_ROL_ADMIN) VAR_GRUPO_ROL_ADMIN.hidden = VAR_MODO_CREACION;
+      if (VAR_GRUPO_TERMINOS_ADMIN) VAR_GRUPO_TERMINOS_ADMIN.hidden = !VAR_MODO_CREACION;
+      if (VAR_CASILLA_TERMINOS_ADMIN) {
+        VAR_CASILLA_TERMINOS_ADMIN.required = VAR_MODO_CREACION;
+        if (!VAR_MODO_CREACION) VAR_CASILLA_TERMINOS_ADMIN.checked = false;
+      }
+      if (VAR_BOTON_GUARDAR_CAMBIOS) VAR_BOTON_GUARDAR_CAMBIOS.hidden = VAR_MODO_CREACION;
+      if (VAR_BOTON_GUARDAR_NUEVO) VAR_BOTON_GUARDAR_NUEVO.hidden = !VAR_MODO_CREACION;
+      const VAR_CAMPO_PASSWORD_ADMIN = document.getElementById("adminEditPassword");
+      const VAR_CAMPO_CONFIRMACION_ADMIN = document.getElementById("adminEditVerifiedPassword");
+      if (VAR_CAMPO_PASSWORD_ADMIN) VAR_CAMPO_PASSWORD_ADMIN.required = VAR_MODO_CREACION;
+      if (VAR_CAMPO_CONFIRMACION_ADMIN) VAR_CAMPO_CONFIRMACION_ADMIN.required = VAR_MODO_CREACION;
+    }
+    if (VAR_MODAL_EDICION) {
+      FNC_CONFIGURAR_MODO_MODAL_ADMIN(VAR_MODAL_EDICION.dataset.modo === "crear");
+    }
+    if (VAR_MODAL_EDICION && !VAR_MODAL_EDICION.hidden) {
+      document.body.style.overflow = "hidden";
+      document.getElementById("adminEditName")?.focus();
+    }
 
     // Abre la vista de edición sin ejecutar ningún proceso de guardado.
-    function FNC_ABRIR_MODAL_EDICION(VAR_BOTON_EDITAR) {
+    function FNC_ABRIR_MODAL_EDICION(VAR_BOTON_EDITAR, VAR_MODO_CREACION = false) {
       if (!VAR_MODAL_EDICION) return;
+      FNC_CONFIGURAR_MODO_MODAL_ADMIN(VAR_MODO_CREACION);
       VAR_ELEMENTO_QUE_ABRIO_MODAL = VAR_BOTON_EDITAR;
       VAR_MODAL_EDICION.hidden = false;
       document.body.style.overflow = "hidden";
       const VAR_CAMPO_INICIAL = document.getElementById("adminEditName");
       if (VAR_CAMPO_INICIAL) VAR_CAMPO_INICIAL.focus();
+    }
+
+    if (VAR_BOTON_CREAR_USUARIO && VAR_FORMULARIO_EDICION) {
+      VAR_BOTON_CREAR_USUARIO.addEventListener("click", function FNC_PREPARAR_CREACION_USUARIO() {
+        VAR_FORMULARIO_EDICION.reset();
+        if (VAR_CAMPO_ID_ADMIN) VAR_CAMPO_ID_ADMIN.value = "0";
+        if (VAR_CAMPO_ROL_ADMIN) VAR_CAMPO_ROL_ADMIN.value = "user";
+        FNC_LIMPIAR_VALIDACION_ADMIN();
+        FNC_ABRIR_MODAL_EDICION(VAR_BOTON_CREAR_USUARIO, true);
+      });
     }
 
     // Cierra el modal y devuelve el foco al control que lo abrió.
@@ -626,29 +663,6 @@ document.addEventListener(
           if (VAR_EVENTO.target === VAR_MODAL_EDICION) {
             FNC_CERRAR_MODAL_EDICION();
           }
-        }
-      );
-    }
-
-    const VAR_BUSCADOR_ADMINISTRATIVO = document.getElementById("adminSearch");
-
-    // Filtra solo filas reales que una integración futura pueda añadir a la tabla.
-    if (VAR_BUSCADOR_ADMINISTRATIVO) {
-      VAR_BUSCADOR_ADMINISTRATIVO.addEventListener(
-        "input",
-        function FNC_FILTRAR_USUARIOS_ADMINISTRATIVOS(VAR_EVENTO) {
-          const VAR_TEXTO_FILTRO = VAR_EVENTO.target.value
-            .trim()
-            .toLocaleLowerCase("es");
-          document
-            .querySelectorAll("[data-admin-user-row]")
-            .forEach(function FNC_APLICAR_FILTRO_USUARIO(VAR_FILA_USUARIO) {
-              const VAR_COINCIDE_CON_FILTRO =
-                VAR_FILA_USUARIO.textContent
-                  .toLocaleLowerCase("es")
-                  .includes(VAR_TEXTO_FILTRO);
-              VAR_FILA_USUARIO.hidden = !VAR_COINCIDE_CON_FILTRO;
-            });
         }
       );
     }
@@ -686,17 +700,138 @@ document.addEventListener(
           "click",
           function FNC_PROCESAR_APERTURA_EDICION() {
             const varDatosUsuario = VAR_BOTON_EDITAR.dataset;
-            document.getElementById('adminEditName').value = varDatosUsuario.nombre || '';
-            document.getElementById('adminEditEmail').value = varDatosUsuario.correo || '';
-            document.getElementById('adminEditRole').value = varDatosUsuario.rol || 'user';
-            document.getElementById('adminEditId').value = varDatosUsuario.id || '';
+              FNC_CONFIGURAR_MODO_MODAL_ADMIN(false);
+              document.getElementById("adminEditName").value = varDatosUsuario.nombre || "";
+              document.getElementById("adminEditCedula").value = varDatosUsuario.cedula || "";
+              document.getElementById("adminEditEmail").value = varDatosUsuario.correo || "";
+              document.getElementById("adminEditDate").value = varDatosUsuario.fechaNac || "";
+              document.getElementById("adminEditPhone").value = varDatosUsuario.telefono || "";
+              document.getElementById("adminEditGender").value = varDatosUsuario.genero || "";
+              document.getElementById("adminEditPreferences").value = varDatosUsuario.preferencias || "";
+              document.getElementById("adminEditRole").value = varDatosUsuario.rol || "user";
+              document.getElementById("adminEditId").value = varDatosUsuario.id || "";
+              document.getElementById("adminEditPassword").value = "";
+              document.getElementById("adminEditVerifiedPassword").value = "";
+            FNC_LIMPIAR_VALIDACION_ADMIN();
             FNC_ABRIR_MODAL_EDICION(VAR_BOTON_EDITAR);
           }
         );
       }
     );
 
-    
+    const VAR_CAMPOS_ADMIN = {
+      nombre: document.getElementById("adminEditName"),
+      cedula: document.getElementById("adminEditCedula"),
+      email: document.getElementById("adminEditEmail"),
+      fecha: document.getElementById("adminEditDate"),
+      telefono: document.getElementById("adminEditPhone"),
+      genero: document.getElementById("adminEditGender"),
+      preferencias: document.getElementById("adminEditPreferences"),
+      password: document.getElementById("adminEditPassword"),
+      confirmarPassword: document.getElementById("adminEditVerifiedPassword"),
+      rol: VAR_CAMPO_ROL_ADMIN,
+      terminos: VAR_CASILLA_TERMINOS_ADMIN
+    };
+
+    function FNC_VALIDAR_CAMPO_ADMIN(VAR_CLAVE, VAR_MOSTRAR_ERROR = true) {
+      const VAR_CAMPO = VAR_CAMPOS_ADMIN[VAR_CLAVE];
+      if (!VAR_CAMPO) return true;
+      const VAR_ES_CREACION = VAR_MODAL_EDICION?.dataset.modo === "crear";
+      const VAR_VALOR = VAR_CAMPO.value.trim();
+      let VAR_MENSAJE = "";
+
+      if (VAR_CLAVE === "nombre" && !/^[\p{L}\p{M} '-]{2,60}$/u.test(VAR_VALOR)) {
+        VAR_MENSAJE = "Escribe un nombre de 2 a 60 caracteres.";
+      } else if (VAR_CLAVE === "cedula" && !/^(PE|E|N|[23456789](?:AV|PI)?|1[0123]?(?:AV|PI)?)-(\d{1,4})-(\d{1,6})$/i.test(VAR_VALOR)) {
+        VAR_MENSAJE = "Escribe una cédula panameña válida.";
+      } else if (VAR_CLAVE === "email" && (!VAR_CAMPO.validity.valid || VAR_VALOR === "")) {
+        VAR_MENSAJE = "Escribe un correo válido.";
+      } else if (VAR_CLAVE === "fecha") {
+        const VAR_HOY = new Date();
+        const VAR_HOY_ISO = `${VAR_HOY.getFullYear()}-${String(VAR_HOY.getMonth() + 1).padStart(2, "0")}-${String(VAR_HOY.getDate()).padStart(2, "0")}`;
+        const VAR_FECHA_MINIMA = `${VAR_HOY.getFullYear() - 120}-${String(VAR_HOY.getMonth() + 1).padStart(2, "0")}-${String(VAR_HOY.getDate()).padStart(2, "0")}`;
+        const VAR_FECHA_LEIDA = new Date(`${VAR_VALOR}T00:00:00`);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(VAR_VALOR) || VAR_VALOR > VAR_HOY_ISO || VAR_VALOR < VAR_FECHA_MINIMA || Number.isNaN(VAR_FECHA_LEIDA.getTime()) || VAR_FECHA_LEIDA.toISOString().slice(0, 10) !== VAR_VALOR) {
+          VAR_MENSAJE = "Elige una fecha real, no futura y dentro del rango permitido.";
+        }
+      } else if (VAR_CLAVE === "telefono" && !/^\+?[0-9]{6,15}$/.test(VAR_VALOR)) {
+        VAR_MENSAJE = "Usa de 6 a 15 dígitos y, si quieres, un + al inicio.";
+      } else if (VAR_CLAVE === "genero" && !["Masculino", "Femenino"].includes(VAR_VALOR)) {
+        VAR_MENSAJE = "Selecciona un género.";
+      } else if (VAR_CLAVE === "preferencias" && Array.from(VAR_CAMPO.value.trim()).length > 35) {
+        VAR_MENSAJE = "Escribe hasta 35 caracteres.";
+      } else if ((VAR_CLAVE === "password" || VAR_CLAVE === "confirmarPassword") && (VAR_ES_CREACION || VAR_CAMPOS_ADMIN.password.value || VAR_CAMPOS_ADMIN.confirmarPassword.value)) {
+        const VAR_PASSWORD = VAR_CAMPOS_ADMIN.password.value;
+        const VAR_CONFIRMACION = VAR_CAMPOS_ADMIN.confirmarPassword.value;
+        if (VAR_PASSWORD.length < 8 || VAR_PASSWORD.length > 128) {
+          VAR_MENSAJE = "La contraseña debe tener entre 8 y 128 caracteres.";
+        } else if (VAR_PASSWORD !== VAR_CONFIRMACION) {
+          VAR_MENSAJE = VAR_CLAVE === "confirmarPassword" ? "Las contraseñas no coinciden." : "Confirma la misma contraseña.";
+        }
+      } else if (VAR_CLAVE === "rol" && !["user", "admin"].includes(VAR_VALOR)) {
+        VAR_MENSAJE = "Selecciona un rol válido.";
+      } else if (VAR_CLAVE === "terminos" && VAR_ES_CREACION && !VAR_CAMPO.checked) {
+        VAR_MENSAJE = "Confirma que la persona aceptó los términos.";
+      }
+
+      const VAR_GRUPO = VAR_CAMPO.closest(".admin-form__grupo, .admin-terminos");
+      const VAR_SALIDA = VAR_GRUPO?.querySelector(".admin-error");
+      if (VAR_MOSTRAR_ERROR && VAR_SALIDA) VAR_SALIDA.textContent = VAR_MENSAJE;
+      VAR_CAMPO.setAttribute("aria-invalid", String(VAR_MENSAJE !== ""));
+      VAR_CAMPO.classList.toggle("admin-campo--invalido", VAR_MENSAJE !== "");
+      return VAR_MENSAJE === "";
+    }
+
+    function FNC_VALIDAR_FORMULARIO_ADMIN(VAR_MOSTRAR_ERRORES = true) {
+      const VAR_ES_CREACION = VAR_MODAL_EDICION?.dataset.modo === "crear";
+      const VAR_CLAVES = ["nombre", "cedula", "email", "fecha", "telefono", "genero", "preferencias", "password", "confirmarPassword"];
+      if (!VAR_ES_CREACION) VAR_CLAVES.push("rol");
+      else VAR_CLAVES.push("terminos");
+      let VAR_PRIMER_CAMPO_INVALIDO = null;
+      VAR_CLAVES.forEach(function FNC_REVISAR_CAMPO_ADMIN(VAR_CLAVE) {
+        if (!FNC_VALIDAR_CAMPO_ADMIN(VAR_CLAVE, VAR_MOSTRAR_ERRORES) && !VAR_PRIMER_CAMPO_INVALIDO) {
+          VAR_PRIMER_CAMPO_INVALIDO = VAR_CAMPOS_ADMIN[VAR_CLAVE];
+        }
+      });
+      return VAR_PRIMER_CAMPO_INVALIDO;
+    }
+
+    function FNC_LIMPIAR_VALIDACION_ADMIN() {
+      Object.values(VAR_CAMPOS_ADMIN).forEach(function FNC_LIMPIAR_ESTADO_CAMPO_ADMIN(VAR_CAMPO) {
+        if (!VAR_CAMPO) return;
+        VAR_CAMPO.setAttribute("aria-invalid", "false");
+        VAR_CAMPO.classList.remove("admin-campo--invalido");
+        const VAR_SALIDA = VAR_CAMPO.closest(".admin-form__grupo, .admin-terminos")?.querySelector(".admin-error");
+        if (VAR_SALIDA) VAR_SALIDA.textContent = "";
+      });
+    }
+
+    Object.entries(VAR_CAMPOS_ADMIN).forEach(function FNC_VINCULAR_VALIDACION_ADMIN([VAR_CLAVE, VAR_CAMPO]) {
+      if (!VAR_CAMPO) return;
+      const VAR_EVENTO = VAR_CAMPO.type === "checkbox" || VAR_CAMPO.tagName === "SELECT" ? "change" : "input";
+      VAR_CAMPO.addEventListener(VAR_EVENTO, function FNC_VALIDAR_CAMPO_AL_CAMBIAR() {
+        FNC_VALIDAR_CAMPO_ADMIN(VAR_CLAVE);
+        if (VAR_CLAVE === "password") FNC_VALIDAR_CAMPO_ADMIN("confirmarPassword");
+        if (VAR_CLAVE === "confirmarPassword") FNC_VALIDAR_CAMPO_ADMIN("password");
+      });
+      VAR_CAMPO.addEventListener("blur", function FNC_VALIDAR_CAMPO_AL_SALIR() {
+        FNC_VALIDAR_CAMPO_ADMIN(VAR_CLAVE);
+      });
+    });
+
+    if (VAR_FORMULARIO_EDICION) {
+      VAR_FORMULARIO_EDICION.addEventListener("submit", function FNC_VALIDAR_ANTES_DE_GUARDAR(VAR_EVENTO) {
+        const VAR_PRIMER_CAMPO_INVALIDO = FNC_VALIDAR_FORMULARIO_ADMIN(true);
+        if (VAR_PRIMER_CAMPO_INVALIDO) {
+          VAR_EVENTO.preventDefault();
+          VAR_PRIMER_CAMPO_INVALIDO.focus();
+        }
+      });
+    }
+
+    if (VAR_MODAL_EDICION && !VAR_MODAL_EDICION.hidden) {
+      FNC_VALIDAR_FORMULARIO_ADMIN(true);
+    }
   }
 );
 
@@ -764,4 +899,129 @@ if (VAR_FORMULARIO_EDICION && !VAR_FORMULARIO_EDICION.hidden) {
   [varNombre, varCedula, varEmail, varTelefono, varPassword, varConfirmacion].forEach(function (varCampo) {
     varCampo.addEventListener("input", function () { FNC_VALIDAR_EDICION(true); });
   });
+}
+const varMoviesGrid = document.getElementById("moviesGrid");
+const varStatusMessage = document.getElementById("statusMessage");
+const varSearchInput = document.getElementById("searchInput");
+
+// La API y la búsqueda solo se inicializan dentro del panel de usuario.
+if (varMoviesGrid && varStatusMessage && varSearchInput) {
+  const varApiUrl = "https://devsapihub.com/api-movies";
+  let varAllMovies = [];
+
+  async function FNC_RECUPERAR_PELICULAS() {
+    try {
+      const varRespuesta = await fetch(varApiUrl);
+      if (!varRespuesta.ok) {
+        throw new Error("La API respondió con un error.");
+      }
+
+      const varDatos = await varRespuesta.json();
+      if (!Array.isArray(varDatos)) {
+        throw new Error("La respuesta de la API no tiene el formato esperado.");
+      }
+
+      varAllMovies = varDatos
+        .filter(function FNC_ES_OBJETO_PELICULA(varPelicula) {
+          return (
+            varPelicula !== null &&
+            typeof varPelicula === "object" &&
+            !Array.isArray(varPelicula)
+          );
+        })
+        .map(function FNC_NORMALIZAR_PELICULA(varPelicula) {
+          return {
+            imagen: typeof varPelicula.image_url === "string"
+              ? varPelicula.image_url
+              : "",
+            titulo: typeof varPelicula.title === "string"
+              ? varPelicula.title
+              : "Sin título",
+            descripcion: typeof varPelicula.description === "string"
+              ? varPelicula.description
+              : "",
+            anio: String(varPelicula.year ?? ""),
+            puntuacion: String(varPelicula.stars ?? "")
+          };
+        });
+
+      FNC_RENDERIZAR_PELICULAS(varAllMovies);
+    } catch (varError) {
+      console.error("No se pudo cargar el catálogo.", varError);
+      varMoviesGrid.replaceChildren();
+      varStatusMessage.textContent = "No se pudieron cargar las películas. Inténtalo más tarde.";
+      varStatusMessage.hidden = false;
+    }
+  }
+
+  function FNC_RENDERIZAR_PELICULAS(varListaPeliculas) {
+    varMoviesGrid.replaceChildren();
+    if (varListaPeliculas.length === 0) {
+      varStatusMessage.textContent = "No se encontraron películas.";
+      varStatusMessage.hidden = false;
+      return;
+    }
+
+    varStatusMessage.hidden = true;
+    varListaPeliculas.forEach(function FNC_CREAR_TARJETA_PELICULA(varPelicula) {
+      const varTarjeta = document.createElement("article");
+      varTarjeta.classList.add("movie-card");
+
+      const varMarcoImagen = document.createElement("div");
+      varMarcoImagen.classList.add("movie-wrapper");
+      const varImagen = document.createElement("img");
+      varImagen.classList.add("movie-poster");
+      varImagen.alt = `Póster de ${varPelicula.titulo}`;
+      varImagen.loading = "lazy";
+
+      try {
+        const varUrlImagen = new URL(varPelicula.imagen);
+        if (varUrlImagen.protocol === "https:") {
+          varImagen.src = varUrlImagen.href;
+          varMarcoImagen.appendChild(varImagen);
+        }
+      } catch {
+        // Si la API devuelve una URL inválida, la tarjeta conserva su fondo.
+      }
+
+      const varInformacion = document.createElement("div");
+      varInformacion.classList.add("movie-info");
+      const varTitulo = document.createElement("h3");
+      varTitulo.classList.add("movie-title");
+      varTitulo.textContent = varPelicula.titulo;
+      const varDescripcion = document.createElement("p");
+      varDescripcion.classList.add("movie-desc");
+      varDescripcion.textContent = varPelicula.descripcion;
+      const varMetadatos = document.createElement("div");
+      varMetadatos.classList.add("movie-meta");
+      const varAnio = document.createElement("span");
+      varAnio.textContent = varPelicula.anio
+        ? `Año ${varPelicula.anio}`
+        : "Año no disponible";
+      const varPuntuacion = document.createElement("span");
+      varPuntuacion.classList.add("movie-rating");
+      varPuntuacion.textContent = varPelicula.puntuacion
+        ? `⭐ ${varPelicula.puntuacion}`
+        : "Sin puntuación";
+
+      varMetadatos.append(varAnio, varPuntuacion);
+      varInformacion.append(varTitulo, varDescripcion, varMetadatos);
+      varTarjeta.append(varMarcoImagen, varInformacion);
+      varMoviesGrid.appendChild(varTarjeta);
+    });
+  }
+
+  varSearchInput.addEventListener("input", function FNC_FILTRAR_PELICULAS(varEvento) {
+    const varTermino = varEvento.currentTarget.value.trim().toLocaleLowerCase();
+    const varPeliculasFiltradas = varAllMovies.filter(
+      function FNC_COINCIDE_CON_BUSQUEDA(varPelicula) {
+        return `${varPelicula.titulo} ${varPelicula.descripcion}`
+          .toLocaleLowerCase()
+          .includes(varTermino);
+      }
+    );
+    FNC_RENDERIZAR_PELICULAS(varPeliculasFiltradas);
+  });
+
+  FNC_RECUPERAR_PELICULAS();
 }
